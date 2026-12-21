@@ -1,0 +1,479 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    font-size: 14px;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    @apply bg-[#f8faf8] text-[#111814] min-h-screen selection:bg-orange-500 selection:text-white font-sans antialiased transition-colors duration-200 text-sm leading-normal;
+  }
+
+  /* Universal input, select & button typography normalization */
+  input, select, textarea, button {
+    font-family: inherit;
+    font-size: inherit;
+  }
+}
+
+/* =========================================================================
+   APPLICATION-WIDE TYPOGRAPHY CONSISTENCY SYSTEM
+   Normalizes all micro-fonts to clean, readable standard text-xs (12px):
+   Prevents uneven 7px, 8px, 9px, 10px, 11px elements from breaking layout harmony.
+   ========================================================================= */
+[class*="text-[7px]"],
+[class*="text-[8px]"],
+[class*="text-[9px]"],
+[class*="text-[10px]"],
+[class*="text-[11px]"] {
+  font-size: 0.75rem !important; /* 12px uniform standard text-xs */
+  line-height: 1.15rem !important;
+}
+
+/* =========================================================================
+   DARK THEME: PIXEL-EXACT PALETTE SAMPLED FROM DIGITAL COMPUTER INSTITUTE IMAGE
+   - Canvas Background: #0c100f (deep forest olive charcoal)
+   - Card Surfaces:     #1a231e (dark sage card surface)
+   - Elevated Cards:    #151d19 (elevated surface / inner boxes / tables)
+   - Subtle Borders:    #26332a (soft olive dark border)
+   - Primary Headings:  #ffffff / #f2f6f3 (crisp high-contrast white)
+   - Muted Subtext:     #8fa094 (soft sage gray for labels & metadata)
+   - Vibrant Orange:    #f97316 (active pills, CTA buttons & primary badges)
+   ========================================================================= */
+
+.dark {
+  color-scheme: dark;
+}
+
+.dark body {
+  background-color: #0c100f !important;
+  color: #f2f6f3 !important;
+}
+
+/* 1. Canvas Backgrounds */
+.dark .bg-\[\#f8faf8\],
+.dark .bg-\[\#f8faf8\]\/95,
+.dark .bg-\[\#f8faf8\]\/80,
+.dark [class*="bg-[#f8faf8]"] {
+  background-color: #0c100f !important;
+}
+
+/* 2. Card & Surface Backgrounds */
+.dark .bg-\[\#edf2ee\],
+.dark .bg-\[\#edf2ee\]\/50,
+.dark .bg-\[\#edf2ee\]\/60,
+.dark .bg-\[\#edf2ee\]\/70,
+.dark [class*="bg-[#edf2ee]"] {
+  background-color: #1a231e !important;
+}
+
+.dark .bg-white,
+.dark .bg-white\/90,
+.dark .bg-white\/80,
+.dark .bg-white\/70,
+.dark [class*="bg-white/"] {
+  background-color: #151d19 !important;
+}
+
+/* 3. Borders & Dividers */
+.dark .border-\[\#dce5dc\],
+.dark .border-\[\#dce5dc\]\/80,
+.dark .border-\[\#dce5dc\]\/60,
+.dark .border-\[\#dce5dc\]\/40,
+.dark [class*="border-[#dce5dc]"] {
+  border-color: #26332a !important;
+}
+
+.dark .divide-\[\#dce5dc\] > :not([hidden]) ~ :not([hidden]) {
+  border-color: #26332a !important;
+}
+
+/* 4. Headings & High-contrast Text */
+.dark .text-\[\#111814\] {
+  color: #f2f6f3 !important;
+}
+
+.dark .text-\[\#2d3731\] {
+  color: #a2b3a7 !important;
+}
+
+/* 5. Subheadings, Labels & Muted Details */
+.dark .text-\[\#55635a\],
+.dark .text-\[\#6b7a70\] {
+  color: #8fa094 !important;
+}
+
+/* 6. Sidebar in dark mode */
+.dark aside,
+.dark aside > div:first-child > div:first-child {
+  background-color: #121915 !important;
+  border-color: #26332a !important;
+}
+
+/* 7. Tables & Table Headers in Dark Mode */
+.dark thead,
+.dark thead.bg-\[\#edf2ee\],
+.dark thead[class*="bg-[#edf2ee]"] {
+  background-color: #161f1a !important;
+  border-color: #26332a !important;
+}
+
+.dark thead th {
+  color: #8fa094 !important;
+}
+
+/* 8. Universal Dark Hover System */
+.dark table tbody tr:hover,
+.dark .hover\:bg-slate-50:hover,
+.dark .hover\:bg-white:hover,
+.dark .hover\:bg-\[\#edf2ee\]:hover,
+.dark .hover\:bg-\[\#dfe7df\]:hover,
+.dark .hover\:bg-\[\#dfe8df\]:hover,
+.dark .hover\:bg-\[\#f8faf8\]:hover {
+  background-color: #222f27 !important;
+}
+
+.dark tr:hover td,
+.dark tr:hover th,
+.dark tr:hover p,
+.dark tr:hover div,
+.dark .hover\:text-\[\#111814\]:hover {
+  color: #ffffff !important;
+}
+
+.dark button:hover:not(.bg-orange-500):not(.bg-brand-500):not(.bg-brand-600):not([class*="bg-rose"]):not([class*="bg-emerald"]) {
+  background-color: #222f27 !important;
+  color: #ffffff !important;
+  border-color: #3b4e41 !important;
+}
+
+.dark a:hover:not([class*="text-orange"]):not([class*="text-brand"]) {
+  color: #ffffff !important;
+}
+
+/* 9. Form Controls (Inputs, Selects, Textareas) */
+.dark input:not([type="checkbox"]):not([type="radio"]),
+.dark textarea,
+.dark select {
+  background-color: #151d19 !important;
+  color: #f2f6f3 !important;
+  border-color: #26332a !important;
+}
+
+.dark input::placeholder,
+.dark textarea::placeholder {
+  color: #637569 !important;
+}
+
+/* 10. Robust Neon Glass Badges in Dark Mode */
+.dark [class*="bg-emerald-"],
+.dark [class*="bg-teal-"] {
+  background-color: rgba(16, 185, 129, 0.16) !important;
+  color: #6ee7b7 !important;
+  border-color: rgba(16, 185, 129, 0.3) !important;
+}
+.dark [class*="text-emerald-"],
+.dark [class*="text-teal-"] {
+  color: #6ee7b7 !important;
+}
+
+.dark [class*="bg-rose-"],
+.dark [class*="bg-red-"] {
+  background-color: rgba(244, 63, 94, 0.16) !important;
+  color: #fda4af !important;
+  border-color: rgba(244, 63, 94, 0.3) !important;
+}
+.dark [class*="text-rose-"],
+.dark [class*="text-red-"] {
+  color: #fda4af !important;
+}
+
+.dark [class*="bg-amber-"] {
+  background-color: rgba(245, 158, 11, 0.16) !important;
+  color: #fcd34d !important;
+  border-color: rgba(245, 158, 11, 0.3) !important;
+}
+.dark [class*="text-amber-"] {
+  color: #fcd34d !important;
+}
+
+.dark [class*="bg-blue-"],
+.dark [class*="bg-sky-"],
+.dark [class*="bg-cyan-"] {
+  background-color: rgba(14, 165, 233, 0.16) !important;
+  color: #7dd3fc !important;
+  border-color: rgba(14, 165, 233, 0.3) !important;
+}
+.dark [class*="text-blue-"],
+.dark [class*="text-sky-"],
+.dark [class*="text-cyan-"] {
+  color: #7dd3fc !important;
+}
+
+.dark [class*="bg-purple-"] {
+  background-color: rgba(168, 85, 247, 0.16) !important;
+  color: #d8b4fe !important;
+  border-color: rgba(168, 85, 247, 0.3) !important;
+}
+.dark [class*="text-purple-"] {
+  color: #d8b4fe !important;
+}
+
+.dark .bg-orange-50,
+.dark .bg-orange-100 {
+  background-color: rgba(249, 115, 22, 0.16) !important;
+  color: #fdba74 !important;
+  border-color: rgba(249, 115, 22, 0.3) !important;
+}
+.dark .text-orange-700,
+.dark .text-orange-800 {
+  color: #fdba74 !important;
+}
+
+.dark .bg-slate-100,
+.dark .bg-slate-200,
+.dark .bg-gray-100 {
+  background-color: #1a231e !important;
+  color: #8fa094 !important;
+  border-color: #26332a !important;
+}
+
+/* 11. Dark Overlay for Modals */
+.dark .bg-black\/40,
+.dark .bg-black\/70 {
+  background-color: rgba(0, 0, 0, 0.78) !important;
+}
+
+/* 12. Card Hover Border Accent in Dark Mode */
+.dark .hover\:border-orange-300:hover {
+  border-color: #f97316 !important;
+}
+
+/* 13. Smooth Scrollbar */
+.dark ::-webkit-scrollbar-track {
+  background: #0c100f;
+}
+
+.dark ::-webkit-scrollbar-thumb {
+  background: #26332a;
+  border-radius: 9999px;
+}
+
+.dark ::-webkit-scrollbar-thumb:hover {
+  background: #34453a;
+}
+
+/* 14. Universal No-Scrollbar Utility (Chatbot & Compact Strips) */
+.no-scrollbar::-webkit-scrollbar,
+.scrollbar-none::-webkit-scrollbar,
+.chatbot-messages::-webkit-scrollbar,
+[data-chat-window] *::-webkit-scrollbar,
+[data-chat-window]::-webkit-scrollbar {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+}
+
+.no-scrollbar,
+.scrollbar-none,
+.chatbot-messages,
+[data-chat-window],
+[data-chat-window] * {
+  -ms-overflow-style: none !important;
+  scrollbar-width: none !important;
+}
+
+/* 15. Premium Recharts Theme Overrides (Kill Vertical Stripes & Ugly Hover Backgrounds) */
+.recharts-cartesian-grid-vertical {
+  display: none !important;
+}
+
+.recharts-tooltip-cursor,
+rect.recharts-tooltip-cursor {
+  fill: transparent !important;
+  opacity: 0 !important;
+  stroke: transparent !important;
+}
+
+.dark .recharts-cartesian-grid line {
+  stroke: rgba(255, 255, 255, 0.05) !important;
+}
+
+.dark .recharts-default-tooltip {
+  background-color: #18241c !important;
+  border: 1px solid #27382d !important;
+  border-radius: 12px !important;
+  color: #ffffff !important;
+  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.7) !important;
+}
+
+.dark .recharts-tooltip-label {
+  color: #94a3b8 !important;
+  font-weight: 600 !important;
+}
+
+.dark .recharts-tooltip-item {
+  color: #ea580c !important;
+  font-weight: bold !important;
+}
+
+/* =========================================================================
+   16. MOBILE NATIVE APP RESPONSIVENESS & TOUCH OPTIMIZATIONS
+   ========================================================================= */
+
+* {
+  -webkit-tap-highlight-color: transparent;
+}
+
+html, body {
+  overscroll-behavior-y: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+@keyframes slideInLeft {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.animate-slideInLeft {
+  animation: slideInLeft 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-fadeIn {
+  animation: fadeIn 0.2s ease-out forwards;
+}
+
+/* AI Neural Radar Scanner & Competitor Discovery Animations */
+@keyframes radarSweep {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes radarPulse {
+  0% {
+    transform: scale(0.85);
+    opacity: 0.9;
+  }
+  50% {
+    transform: scale(1.3);
+    opacity: 0.2;
+  }
+  100% {
+    transform: scale(1.6);
+    opacity: 0;
+  }
+}
+
+@keyframes neuralGlow {
+  0%, 100% {
+    box-shadow: 0 0 15px rgba(249, 115, 22, 0.35), inset 0 0 15px rgba(249, 115, 22, 0.15);
+  }
+  50% {
+    box-shadow: 0 0 35px rgba(249, 115, 22, 0.65), inset 0 0 25px rgba(249, 115, 22, 0.3);
+  }
+}
+
+@keyframes nodeBlink {
+  0%, 100% {
+    opacity: 0.3;
+    transform: scale(0.9);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.2);
+  }
+}
+
+.animate-radar-sweep {
+  animation: radarSweep 2.8s linear infinite;
+}
+
+.animate-radar-pulse {
+  animation: radarPulse 2.2s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+
+.animate-neural-glow {
+  animation: neuralGlow 2.5s ease-in-out infinite;
+}
+
+.animate-node-blink {
+  animation: nodeBlink 1.8s ease-in-out infinite;
+}
+
+/* Touch feedback for buttons and pills */
+button, a {
+  touch-action: manipulation;
+}
+
+/* =========================================================================
+   17. NATIVE MOBILE APP COMPACT TYPOGRAPHY & FLUID DENSITY (< 640px)
+   ========================================================================= */
+
+@media (max-width: 640px) {
+  html {
+    font-size: 14px;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    letter-spacing: -0.015em;
+  }
+
+  /* Compact, sleek titles that look like native mobile app screens */
+  h1 {
+    letter-spacing: -0.03em !important;
+    line-height: 1.25 !important;
+  }
+
+  /* Prevent any unwanted horizontal overflow on phone displays */
+  html, body, #root {
+    max-width: 100vw;
+    overflow-x: hidden;
+  }
+
+  /* Native touch-responsive active state on interactive cards & pills */
+  button:active,
+  a:active,
+  .active\:scale-95:active {
+    transform: scale(0.96) !important;
+    transition: transform 0.08s cubic-bezier(0.2, 0, 0, 1) !important;
+  }
+
+  /* Compact padding for tables to display more telemetry at a glance */
+  table th,
+  table td {
+    padding-left: 0.75rem !important;
+    padding-right: 0.75rem !important;
+    padding-top: 0.6rem !important;
+    padding-bottom: 0.6rem !important;
+  }
+
+  /* Sleek iOS/Android bottom sheet scroll inertia */
+  .overscroll-contain {
+    overscroll-behavior: contain !important;
+    -webkit-overflow-scrolling: touch;
+  }
+}
+
+

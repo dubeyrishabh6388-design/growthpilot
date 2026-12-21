@@ -1,0 +1,132 @@
+version: '3.8'
+
+services:
+  # ============================================================================
+  # 1. DATABASE: PostgreSQL 16 with pre-seeded Peocit Technology & Websites Data
+  # ============================================================================
+  postgres:
+    image: postgres:16-alpine
+    container_name: growthpilot-postgres
+    restart: always
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: Root
+      POSTGRES_DB: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./docker/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 6
+    networks:
+      - growthpilot-net
+
+  # ============================================================================
+  # 2. CACHE & QUEUE: Redis 7 for BullMQ background workers and caching
+  # ============================================================================
+  redis:
+    image: redis:7-alpine
+    container_name: growthpilot-redis
+    restart: always
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    command: redis-server --appendonly yes
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    networks:
+      - growthpilot-net
+
+  # ============================================================================
+  # 3. BACKEND API: GrowthPilot Node.js + Express + Prisma + BullMQ
+  # ============================================================================
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: growthpilot-backend
+    volumes:
+      - reel_media:/app/private-reels
+    restart: always
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    env_file:
+      - path: ./backend/.env
+        required: false
+      - path: ./.env
+        required: false
+    environment:
+      PORT: 4000
+      NODE_ENV: production
+      DATABASE_URL: "postgresql://postgres:Root@postgres:5432/postgres?schema=public"
+      DB_HOST: "postgres"
+      DB_PORT: 5432
+      DB_USER: "postgres"
+      REDIS_HOST: "redis"
+      REDIS_PORT: 6379
+      REDIS_URL: "redis://redis:6379"
+      JWT_SECRET: "growthpilot_super_secret_jwt_key_2026_dev"
+      JWT_REFRESH_SECRET: "growthpilot_super_secret_refresh_key_2026_dev"
+      JWT_EXPIRES_IN: "15m"
+      JWT_REFRESH_EXPIRES_IN: "7d"
+      CORS_ORIGIN: "http://localhost:3000"
+      SOCIAL_ENCRYPTION_KEY: "e08ad2d23ad6acaa06748e427fa2c259e4f7314c5c8673a265e7f2849f4c0ed7"
+      SOCIAL_REDIRECT_URI_BASE: "http://localhost:3000/social/callback"
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-""}
+      GEMINI_MODEL: ${GEMINI_MODEL:-"gemini-3.5-flash-lite"}
+      GROQ_API_KEY: ${GROQ_API_KEY:-""}
+      GROQ_MODEL: ${GROQ_MODEL:-"openai/gpt-oss-120b"}
+      PRIMARY_AI_PROVIDER: ${PRIMARY_AI_PROVIDER:-"GROQ"}
+      ALLOW_SYNTHETIC_FIXTURES: "false"
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-""}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-""}
+      GOOGLE_REDIRECT_URI: ${GOOGLE_REDIRECT_URI:-"http://localhost:4000/api/v1/integrations/google/callback"}
+      LINKEDIN_CLIENT_ID: ${LINKEDIN_CLIENT_ID:-""}
+      LINKEDIN_CLIENT_SECRET: ${LINKEDIN_CLIENT_SECRET:-""}
+    ports:
+      - "4000:4000"
+    networks:
+      - growthpilot-net
+
+  # ============================================================================
+  # 4. FRONTEND: React + Vite + Tailwind SPA served with Nginx Reverse Proxy
+  # ============================================================================
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: growthpilot-frontend
+    restart: always
+    depends_on:
+      - backend
+    env_file:
+      - path: ./frontend/.env
+        required: false
+      - path: ./.env
+        required: false
+    ports:
+      - "3000:3000"
+    networks:
+      - growthpilot-net
+
+volumes:
+  reel_media:
+  postgres_data:
+    driver: local
+  redis_data:
+    driver: local
+
+networks:
+  growthpilot-net:
+    driver: bridge

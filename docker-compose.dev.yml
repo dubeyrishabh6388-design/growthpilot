@@ -1,0 +1,104 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: growthpilot-postgres-dev
+    restart: always
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: Root
+      POSTGRES_DB: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data_dev:/var/lib/postgresql/data
+      - ./docker/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - growthpilot-dev-net
+
+  redis:
+    image: redis:7-alpine
+    container_name: growthpilot-redis-dev
+    restart: always
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data_dev:/data
+    command: redis-server --appendonly yes
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    networks:
+      - growthpilot-dev-net
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: growthpilot-backend-dev
+    restart: always
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      PORT: 4000
+      NODE_ENV: development
+      DATABASE_URL: "postgresql://postgres:Root@postgres:5432/postgres?schema=public"
+      DB_HOST: "postgres"
+      DB_PORT: 5432
+      DB_USER: "postgres"
+      REDIS_HOST: "redis"
+      REDIS_PORT: 6379
+      REDIS_URL: "redis://redis:6379"
+      JWT_SECRET: "growthpilot_super_secret_jwt_key_2026_dev"
+      JWT_REFRESH_SECRET: "growthpilot_super_secret_refresh_key_2026_dev"
+      JWT_EXPIRES_IN: "15m"
+      JWT_REFRESH_EXPIRES_IN: "7d"
+      CORS_ORIGIN: "http://localhost:3000"
+      SOCIAL_ENCRYPTION_KEY: "e08ad2d23ad6acaa06748e427fa2c259e4f7314c5c8673a265e7f2849f4c0ed7"
+      SOCIAL_REDIRECT_URI_BASE: "http://localhost:3000/social/callback"
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-""}
+      GEMINI_MODEL: ${GEMINI_MODEL:-"gemini-3.5-flash-lite"}
+      GROQ_API_KEY: ${GROQ_API_KEY:-""}
+      GROQ_MODEL: ${GROQ_MODEL:-"openai/gpt-oss-120b"}
+      PRIMARY_AI_PROVIDER: ${PRIMARY_AI_PROVIDER:-"GROQ"}
+      ALLOW_SYNTHETIC_FIXTURES: "false"
+    ports:
+      - "4000:4000"
+    volumes:
+      - ./backend/src:/app/src
+    networks:
+      - growthpilot-dev-net
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: growthpilot-frontend-dev
+    restart: always
+    depends_on:
+      - backend
+    ports:
+      - "3000:3000"
+    networks:
+      - growthpilot-dev-net
+
+volumes:
+  postgres_data_dev:
+    driver: local
+  redis_data_dev:
+    driver: local
+
+networks:
+  growthpilot-dev-net:
+    driver: bridge

@@ -1,0 +1,34 @@
+.rs {
+  container-type:inline-size;
+  color-scheme:dark;
+  background:#111216;
+  color:#F8F5ED;
+  border-radius:20px;
+  padding:clamp(12px,2vw,28px);
+  font-size:14px;
+  overflow-wrap:anywhere;
+}
+.rs .rs-grid,.rs form,.rs .rs-card,.rs article,.rs .rs-review { display:grid; gap:16px; align-content:start; min-width:0; grid-template-columns:minmax(0,1fr) }
+.rs>*+* { margin-top:16px }
+.rs form,.rs .rs-card { padding:clamp(12px,2cqw,24px); background:#191B22; border:1px solid #343640; border-radius:20px }
+.rs h2 { font-size:clamp(32px,6cqw,64px)!important; font-weight:850; line-height:1.1!important; letter-spacing:-.055em }
+.rs h2 span,.rs h3,.rs [role=alert] { color:#FF696D }
+.rs h3,.rs-label { font-weight:750; letter-spacing:.1em; font-size:12px }
+.rs small,.rs p,.rs-label,.rs .rs-row { color:#B8BBC8 }
+.rs b { color:#99E1B5 }
+.rs-badge { padding:6px 12px; border-radius:32px; background:#99E1B51A }
+.rs button,.rs input,.rs textarea { background:#111216; color:#F8F5ED; border:1px solid #343640; border-radius:12px; padding:11px 14px; min-height:44px }
+.rs input,.rs textarea { display:block; width:100%; min-width:0; margin-top:6px }
+.rs label { min-width:0 }
+.rs button { font-weight:650 }
+.rs button.primary,.rs button[aria-pressed=true] { background:#FF696D; color:#111216 }
+.rs button:disabled { opacity:.55; cursor:not-allowed }
+.rs button:hover:not(:disabled) { border-color:#FF696D }
+.rs :focus-visible { outline:3px solid #99E1B5; outline-offset:3px }
+.rs .rs-row { display:flex; width:100%; justify-content:space-between; align-items:center; gap:10px; text-align:left; font-size:12px }
+.rs .rs-row[aria-expanded=true] { border-color:#FF696D }
+.rs article { margin-top:16px }
+.rs-media { aspect-ratio:9/16; width:min(100%,240px); justify-self:center; display:grid; place-items:center; background:#111216; border-radius:14px; overflow:hidden }
+.rs-media video,.rs-media img { object-fit:contain; width:100%; height:100% }
+@container (min-width:740px) { .rs .rs-grid { grid-template-columns:minmax(0,2fr) minmax(0,3fr); align-items:start } }
+@container (min-width:480px) { .rs .rs-review { grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) } }

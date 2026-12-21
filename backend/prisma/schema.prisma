@@ -1,0 +1,1131 @@
+// GrowthPilot Master Prisma Schema
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+// ----------------------------------------------------
+// 1. Identity, Workspaces & Memberships
+// ----------------------------------------------------
+
+model Organization {
+  id          String   @id @default(uuid())
+  name        String
+  slug        String   @unique
+  logoUrl     String?  @map("logo_url")
+  timezone    String   @default("UTC")
+  currency    String   @default("USD")
+  settings    Json     @default("{}")
+  status      String   @default("ACTIVE") // ACTIVE, SUSPENDED, ARCHIVED
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  memberships     Membership[]
+  brands          Brand[]
+  websites        Website[]
+  integrations    Integration[]
+  campaigns       Campaign[]
+  contentItems    ContentItem[]
+  contentTags     ContentTag[]
+  socialPosts     SocialPost[]
+  reels           Reel[]
+  socialAccounts  SocialAccount[]
+  socialMediaAssets SocialMediaAsset[]
+  tasks           Task[]
+  backlinks       Backlink[]
+  recommendations Recommendation[]
+  competitorDomains CompetitorDomain[]
+  competitorOpportunities CompetitorOpportunity[]
+  competitorAnalysisRuns CompetitorAnalysisRun[]
+  reports         Report[]
+  auditLogs       AuditLog[]
+
+  @@map("organizations")
+}
+
+model User {
+  id           String   @id @default(uuid())
+  email        String   @unique
+  passwordHash String   @map("password_hash")
+  name         String
+  avatarUrl    String?  @map("avatar_url")
+  status       String   @default("ACTIVE") // ACTIVE, INACTIVE, INVITED
+  preferences  Json     @default("{}")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  memberships      Membership[]
+  refreshTokens    RefreshToken[]
+  ownedWebsites    Website[]        @relation("WebsiteOwner")
+  assignedSeoIssues SeoIssue[]      @relation("IssueOwner")
+  ownedCampaigns   Campaign[]       @relation("CampaignOwner")
+  ownedContent     ContentItem[]    @relation("ContentOwner")
+  contentVersions  ContentVersion[] @relation("VersionEditor")
+  contentRevisions ContentRevision[] @relation("RevisionEditor")
+  contentComments  ContentComment[]  @relation("CommentAuthor")
+  resolvedComments ContentComment[]  @relation("CommentResolver")
+  reviewedContentApprovals ContentApproval[] @relation("ContentReviewer")
+  requestedContentApprovals ContentApproval[] @relation("ApprovalRequester")
+  contentAssignments ContentAssignment[] @relation("ContentAssignee")
+  assignedContentByMe ContentAssignment[] @relation("ContentAssigner")
+  contentActivities ContentActivityLog[] @relation("ContentActivityActor")
+  ownedSocialPosts SocialPost[]     @relation("SocialPostOwner")
+  authoredSocialPosts SocialPost[]  @relation("SocialPostAuthor")
+  connectedSocialAccounts SocialAccount[] @relation("SocialAccountConnectedBy")
+  createdTasks     Task[]           @relation("TaskOwner")
+  assignedTasks    Task[]           @relation("TaskAssignee")
+  reviewedApprovals Approval[]      @relation("ApprovalReviewer")
+  recommendations  Recommendation[] @relation("RecommendationOwner")
+  auditLogs        AuditLog[]       @relation("AuditActor")
+  outreachProspects OutreachProspect[] @relation("ProspectOwner")
+
+  @@map("users")
+}
+
+model Membership {
+  id             String       @id @default(uuid())
+  organizationId String       @map("organization_id")
+  userId         String       @map("user_id")
+  role           String       // PLATFORM_OWNER, ORG_ADMIN, MARKETING_MANAGER, SEO_SPECIALIST, CONTENT_MANAGER, SOCIAL_MANAGER, PAID_ADS_SPECIALIST, ANALYST, APPROVER, EXECUTIVE_VIEWER
+  status         String       @default("ACTIVE")
+  createdAt      DateTime     @default(now()) @map("created_at")
+  updatedAt      DateTime     @updatedAt @map("updated_at")
+
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, userId])
+  @@map("memberships")
+}
+
+model RefreshToken {
+  id        String   @id @default(uuid())
+  userId    String   @map("user_id")
+  tokenHash String   @unique @map("token_hash")
+  family    String   @map("family")
+  isRevoked Boolean  @default(false) @map("is_revoked")
+  expiresAt DateTime @map("expires_at")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, family])
+  @@map("refresh_tokens")
+}
+
+// ----------------------------------------------------
+// 2. Portfolio & Websites
+// ----------------------------------------------------
+
+model Brand {
+  id             String       @id @default(uuid())
+  organizationId String       @map("organization_id")
+  name           String
+  market         String?
+  language       String       @default("en")
+  tags           String[]     @default([])
+  createdAt      DateTime     @default(now()) @map("created_at")
+  updatedAt      DateTime     @updatedAt @map("updated_at")
+
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  websites       Website[]
+  contentItems   ContentItem[]
+  socialAccounts SocialAccount[]
+  socialPosts    SocialPost[]
+  socialMediaAssets SocialMediaAsset[]
+
+  @@map("brands")
+}
+
+model Website {
+  id                String       @id @default(uuid())
+  organizationId    String       @map("organization_id")
+  brandId           String?      @map("brand_id")
+  url               String
+  domain            String
+  timezone          String       @default("UTC")
+  ownerId           String?      @map("owner_id")
+  status            String       @default("ACTIVE") // ACTIVE, ARCHIVED, VERIFYING
+  verificationToken String?      @map("verification_token")
+  isVerified        Boolean      @default(false) @map("is_verified")
+  settings          Json         @default("{}")
+  createdAt         DateTime     @default(now()) @map("created_at")
+  updatedAt         DateTime     @updatedAt @map("updated_at")
+
+  organization      Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  brand             Brand?       @relation(fields: [brandId], references: [id], onDelete: SetNull)
+  owner             User?        @relation("WebsiteOwner", fields: [ownerId], references: [id], onDelete: SetNull)
+
+  crawlRuns         CrawlRun[]
+  seoIssues         SeoIssue[]
+  keywords          Keyword[]
+  backlinks         Backlink[]
+  outreachProspects OutreachProspect[]
+  contentItems      ContentItem[]
+  analyticsDaily    AnalyticsDaily[]
+  recommendations   Recommendation[]
+  competitorDomains CompetitorDomain[]
+  competitorOpportunities CompetitorOpportunity[]
+  competitorAnalysisRuns CompetitorAnalysisRun[]
+
+  @@unique([organizationId, domain])
+  @@map("websites")
+}
+
+// ----------------------------------------------------
+// 3. SEO Crawler & Issues
+// ----------------------------------------------------
+
+model CrawlRun {
+  id               String      @id @default(uuid())
+  websiteId        String      @map("website_id")
+  config           Json        // { maxDepth, pageCap, allowedPaths, excludedPaths }
+  status           String      @default("QUEUED") // QUEUED, RUNNING, COMPLETED, CANCELLED, FAILED
+  pagesCrawled     Int         @default(0) @map("pages_crawled")
+  pagesWithIssues  Int         @default(0) @map("pages_with_issues")
+  healthScore      Int?        @map("health_score")
+  startedAt        DateTime?   @map("started_at")
+  completedAt      DateTime?   @map("completed_at")
+  errorMessage     String?     @map("error_message")
+  createdAt        DateTime    @default(now()) @map("created_at")
+
+  website          Website     @relation(fields: [websiteId], references: [id], onDelete: Cascade)
+  pages            CrawlPage[]
+
+  @@map("crawl_runs")
+}
+
+model CrawlPage {
+  id              String    @id @default(uuid())
+  crawlRunId      String    @map("crawl_run_id")
+  url             String
+  statusCode      Int       @map("status_code")
+  loadTimeMs      Int?      @map("load_time_ms")
+  title           String?
+  metaDescription String?   @map("meta_description")
+  canonicalUrl    String?   @map("canonical_url")
+  h1Headings      String[]  @default([]) @map("h1_headings")
+  metaRobots      String?   @map("meta_robots")
+  inlinksCount    Int       @default(0) @map("inlinks_count")
+  outlinksCount   Int       @default(0) @map("outlinks_count")
+  createdAt       DateTime  @default(now()) @map("created_at")
+
+  crawlRun        CrawlRun  @relation(fields: [crawlRunId], references: [id], onDelete: Cascade)
+
+  @@map("crawl_pages")
+}
+
+model SeoIssue {
+  id             String    @id @default(uuid())
+  websiteId      String    @map("website_id")
+  ruleKey        String    @map("rule_key")
+  url            String
+  severity       String    // CRITICAL, HIGH, MEDIUM, LOW
+  evidence       Json      @default("{}")
+  recommendation String
+  status         String    @default("OPEN") // OPEN, IN_PROGRESS, RESOLVED, IGNORED
+  firstSeenAt    DateTime  @default(now()) @map("first_seen_at")
+  lastSeenAt     DateTime  @default(now()) @map("last_seen_at")
+  ownerId        String?   @map("owner_id")
+  dueDate        DateTime? @map("due_date")
+  taskId         String?   @map("task_id")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+
+  website        Website   @relation(fields: [websiteId], references: [id], onDelete: Cascade)
+  owner          User?     @relation("IssueOwner", fields: [ownerId], references: [id], onDelete: SetNull)
+
+  @@index([websiteId, status, severity])
+  @@map("seo_issues")
+}
+
+// ----------------------------------------------------
+// 4. Integrations & Sync Runs
+// ----------------------------------------------------
+
+model Integration {
+  id                   String        @id @default(uuid())
+  organizationId       String        @map("organization_id")
+  provider             String        // GSC, GA4, GOOGLE_ADS, LINKEDIN, META, TWITTER, YOUTUBE
+  externalAccountId    String?       @map("external_account_id")
+  displayName          String?       @map("display_name")
+  scopes               String[]      @default([])
+  encryptedCredentials String        @map("encrypted_credentials")
+  status               String        @default("CONNECTED") // CONNECTED, EXPIRED, ERROR, DISCONNECTED
+  lastSyncedAt         DateTime?     @map("last_synced_at")
+  createdAt            DateTime      @default(now()) @map("created_at")
+  updatedAt            DateTime      @updatedAt @map("updated_at")
+
+  organization         Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  syncRuns             SyncRun[]
+  socialAccounts       SocialAccount[]
+  adAccounts           AdAccount[]
+
+  @@map("integrations")
+}
+
+model SyncRun {
+  id            String      @id @default(uuid())
+  integrationId String      @map("integration_id")
+  resource      String
+  status        String      @default("RUNNING") // RUNNING, SUCCEEDED, PARTIAL, FAILED, CANCELLED
+  recordsSynced Int         @default(0) @map("records_synced")
+  errorCode     String?     @map("error_code")
+  errorDetails  Json?       @map("error_details")
+  startedAt     DateTime    @default(now()) @map("started_at")
+  completedAt   DateTime?   @map("completed_at")
+
+  integration   Integration @relation(fields: [integrationId], references: [id], onDelete: Cascade)
+
+  @@map("sync_runs")
+}
+
+// ----------------------------------------------------
+// 5. Keywords & Backlinks
+// ----------------------------------------------------
+
+model Keyword {
+  id           String               @id @default(uuid())
+  websiteId    String               @map("website_id")
+  keyword      String
+  targetUrl    String?              @map("target_url")
+  searchIntent String?              @map("search_intent") // INFORMATIONAL, NAVIGATIONAL, COMMERCIAL, TRANSACTIONAL
+  priority     String               @default("MEDIUM")    // HIGH, MEDIUM, LOW
+  tags         String[]             @default([])
+  createdAt    DateTime             @default(now()) @map("created_at")
+
+  website      Website              @relation(fields: [websiteId], references: [id], onDelete: Cascade)
+  observations KeywordObservation[]
+
+  @@map("keywords")
+}
+
+model KeywordObservation {
+  id        String   @id @default(uuid())
+  keywordId String   @map("keyword_id")
+  provider  String
+  date      DateTime @db.Date
+  location  String   @default("US")
+  device    String   @default("DESKTOP")
+  rank      Int?
+  resultUrl String?  @map("result_url")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  keyword   Keyword  @relation(fields: [keywordId], references: [id], onDelete: Cascade)
+
+  @@unique([keywordId, date, location, device])
+  @@map("keyword_observations")
+}
+
+model Backlink {
+  id                 String            @id @default(uuid())
+  organizationId     String            @map("organization_id")
+  websiteId          String            @map("website_id")
+  sourceUrl          String            @map("source_url")
+  sourceDomain       String            @map("source_domain")
+  targetUrl          String            @map("target_url")
+  anchorText         String?           @map("anchor_text")
+  anchorCategory     String            @default("GENERIC") @map("anchor_category") // BRANDED, EXACT_MATCH, PARTIAL_MATCH, GENERIC, IMAGE_EMPTY
+  attributes         String[]          @default(["dofollow"])
+  relAttribute       String            @default("dofollow") @map("rel_attribute") // dofollow, nofollow, sponsored, ugc
+  httpStatus         Int?              @map("http_status")
+  verificationResult String?           @map("verification_result") // LINK_VERIFIED, LINK_MISSING, TARGET_MISMATCH, SOURCE_UNREACHABLE, REL_CHANGED
+  provider           String            @default("CSV_IMPORT") // CSV_IMPORT, DATAFORSEO, MANUAL_VERIFICATION
+  status             String            @default("ACTIVE") // ACTIVE, LOST, REDIRECTED, UNKNOWN
+  firstSeenAt        DateTime          @default(now()) @map("first_seen_at")
+  lastSeenAt         DateTime          @default(now()) @map("last_seen_at")
+  lastVerifiedAt     DateTime?         @map("last_verified_at")
+  createdAt          DateTime          @default(now()) @map("created_at")
+  updatedAt          DateTime          @default(now()) @updatedAt @map("updated_at")
+
+  organization       Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  website            Website           @relation(fields: [websiteId], references: [id], onDelete: Cascade)
+  history            BacklinkHistory[]
+
+  @@unique([websiteId, sourceUrl, targetUrl])
+  @@index([organizationId, websiteId, status])
+  @@index([websiteId, sourceDomain])
+  @@index([websiteId, status])
+  @@map("backlinks")
+}
+
+model BacklinkHistory {
+  id             String    @id @default(uuid())
+  backlinkId     String    @map("backlink_id")
+  previousStatus String    @map("previous_status")
+  newStatus      String    @map("new_status")
+  httpStatus     Int?      @map("http_status")
+  relAttribute   String?   @map("rel_attribute")
+  anchorText     String?   @map("anchor_text")
+  reason         String?
+  recordedAt     DateTime  @default(now()) @map("recorded_at")
+
+  backlink       Backlink  @relation(fields: [backlinkId], references: [id], onDelete: Cascade)
+
+  @@index([backlinkId, recordedAt])
+  @@map("backlink_history")
+}
+
+model OutreachProspect {
+  id             String    @id @default(uuid())
+  websiteId      String    @map("website_id")
+  domain         String
+  contactName    String?   @map("contact_name")
+  contactEmail   String?   @map("contact_email")
+  stage          String    @default("IDENTIFIED") // IDENTIFIED, CONTACTED, IN_DISCUSSION, PLACED, REJECTED
+  ownerId        String?   @map("owner_id")
+  nextActionDate DateTime? @map("next_action_date") @db.Date
+  notes          String?
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+
+  website        Website   @relation(fields: [websiteId], references: [id], onDelete: Cascade)
+  owner          User?     @relation("ProspectOwner", fields: [ownerId], references: [id], onDelete: SetNull)
+
+  @@map("outreach_prospects")
+}
+
+// ----------------------------------------------------
+// 6. Content Marketing & Social Media
+// ----------------------------------------------------
+
+model ContentItem {
+  id                 String                @id @default(uuid())
+  organizationId     String                @map("organization_id")
+  websiteId          String?               @map("website_id")
+  brandId            String?               @map("brand_id")
+  campaignId         String?               @map("campaign_id")
+  type               String                @default("BLOG_POST") // BLOG_POST, LANDING_PAGE, SOCIAL_POST, SEO_BRIEF, CASE_STUDY, EMAIL
+  title              String
+  slug               String?
+  targetKeyword      String?               @map("target_keyword")
+  secondaryKeywords  String[]              @default([]) @map("secondary_keywords")
+  seoTitle           String?               @map("seo_title")
+  metaDescription    String?               @map("meta_description")
+  featuredImageUrl   String?               @map("featured_image_url")
+  brief              Json                  @default("{}")
+  bodyMarkdown       String                @default("") @map("body_markdown")
+  status             String                @default("DRAFT") // DRAFT, IN_REVIEW, CHANGES_REQUESTED, APPROVED, SCHEDULED, PUBLISHED, REJECTED, ARCHIVED
+  ownerId            String?               @map("owner_id")
+  version            Int                   @default(1)
+  wordCount          Int                   @default(0) @map("word_count")
+  readTimeMinutes    Int                   @default(0) @map("read_time_minutes")
+  scheduledFor       DateTime?             @map("scheduled_for")
+  publishedAt        DateTime?             @map("published_at")
+  publishedUrl       String?               @map("published_url")
+  createdAt          DateTime              @default(now()) @map("created_at")
+  updatedAt          DateTime              @updatedAt @map("updated_at")
+
+  organization       Organization          @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  website            Website?              @relation(fields: [websiteId], references: [id], onDelete: SetNull)
+  brand              Brand?                @relation(fields: [brandId], references: [id], onDelete: SetNull)
+  campaign           Campaign?             @relation(fields: [campaignId], references: [id], onDelete: SetNull)
+  owner              User?                 @relation("ContentOwner", fields: [ownerId], references: [id], onDelete: SetNull)
+  versions           ContentVersion[]
+  revisions          ContentRevision[]
+  comments           ContentComment[]
+  approvals          ContentApproval[]
+  assignments        ContentAssignment[]
+  tagRelations       ContentTagRelation[]
+  activities         ContentActivityLog[]
+
+  @@index([organizationId, status])
+  @@index([organizationId, websiteId])
+  @@index([organizationId, brandId])
+  @@map("content_items")
+}
+
+model ContentVersion {
+  id              String      @id @default(uuid())
+  contentItemId   String      @map("content_item_id")
+  version         Int
+  contentSnapshot String      @map("content_snapshot")
+  editorId        String?     @map("editor_id")
+  createdAt       DateTime    @default(now()) @map("created_at")
+
+  contentItem     ContentItem @relation(fields: [contentItemId], references: [id], onDelete: Cascade)
+  editor          User?       @relation("VersionEditor", fields: [editorId], references: [id], onDelete: SetNull)
+
+  @@map("content_versions")
+}
+
+model ContentRevision {
+  id                        String      @id @default(uuid())
+  contentItemId             String      @map("content_item_id")
+  version                   Int
+  titleSnapshot             String      @map("title_snapshot")
+  bodySnapshot              String      @map("body_snapshot")
+  seoTitleSnapshot          String?     @map("seo_title_snapshot")
+  metaDescSnapshot          String?     @map("meta_desc_snapshot")
+  targetKeywordSnapshot     String?     @map("target_keyword_snapshot")
+  secondaryKeywordsSnapshot String[]    @default([]) @map("secondary_keywords_snapshot")
+  slugSnapshot              String?     @map("slug_snapshot")
+  featuredImageSnapshot     String?     @map("featured_image_snapshot")
+  websiteIdSnapshot         String?     @map("website_id_snapshot")
+  brandIdSnapshot           String?     @map("brand_id_snapshot")
+  scheduledForSnapshot      DateTime?   @map("scheduled_for_snapshot")
+  changeSummary             String?     @map("change_summary")
+  wordCount                 Int         @default(0) @map("word_count")
+  editorId                  String?     @map("editor_id")
+  createdAt                 DateTime    @default(now()) @map("created_at")
+
+  contentItem               ContentItem @relation(fields: [contentItemId], references: [id], onDelete: Cascade)
+  editor                    User?       @relation("RevisionEditor", fields: [editorId], references: [id], onDelete: SetNull)
+
+  @@index([contentItemId, version])
+  @@map("content_revisions")
+}
+
+model ContentComment {
+  id             String           @id @default(uuid())
+  contentItemId  String           @map("content_item_id")
+  authorId       String           @map("author_id")
+  parentId       String?          @map("parent_id")
+  content        String
+  revisionNumber Int?             @map("revision_number")
+  isResolved     Boolean          @default(false) @map("is_resolved")
+  resolvedById   String?          @map("resolved_by_id")
+  resolvedAt     DateTime?        @map("resolved_at")
+  createdAt      DateTime         @default(now()) @map("created_at")
+  updatedAt      DateTime         @updatedAt @map("updated_at")
+
+  contentItem    ContentItem      @relation(fields: [contentItemId], references: [id], onDelete: Cascade)
+  author         User             @relation("CommentAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+  resolvedBy     User?            @relation("CommentResolver", fields: [resolvedById], references: [id], onDelete: SetNull)
+  parent         ContentComment?  @relation("CommentReplies", fields: [parentId], references: [id], onDelete: Cascade)
+  replies        ContentComment[] @relation("CommentReplies")
+
+  @@index([contentItemId, isResolved])
+  @@map("content_comments")
+}
+
+model ContentApproval {
+  id            String      @id @default(uuid())
+  contentItemId String      @map("content_item_id")
+  reviewerId    String?     @map("reviewer_id")
+  requestedById String?     @map("requested_by_id")
+  status        String      @default("PENDING") // PENDING, APPROVED, REJECTED, CHANGES_REQUESTED
+  decision      String?
+  feedback      String?
+  version       Int         @default(1)
+  decisionAt    DateTime?   @map("decision_at")
+  createdAt     DateTime    @default(now()) @map("created_at")
+
+  contentItem   ContentItem @relation(fields: [contentItemId], references: [id], onDelete: Cascade)
+  reviewer      User?       @relation("ContentReviewer", fields: [reviewerId], references: [id], onDelete: SetNull)
+  requestedBy   User?       @relation("ApprovalRequester", fields: [requestedById], references: [id], onDelete: SetNull)
+
+  @@index([contentItemId, status])
+  @@map("content_approvals")
+}
+
+model ContentAssignment {
+  id            String      @id @default(uuid())
+  contentItemId String      @map("content_item_id")
+  userId        String      @map("user_id")
+  assignedById  String?     @map("assigned_by_id")
+  role          String      @default("WRITER") // WRITER, EDITOR, SEO_REVIEWER, FINAL_APPROVER
+  dueDate       DateTime?   @map("due_date")
+  status        String      @default("PENDING") // PENDING, IN_PROGRESS, COMPLETED
+  createdAt     DateTime    @default(now()) @map("created_at")
+
+  contentItem   ContentItem @relation(fields: [contentItemId], references: [id], onDelete: Cascade)
+  user          User        @relation("ContentAssignee", fields: [userId], references: [id], onDelete: Cascade)
+  assignedBy    User?       @relation("ContentAssigner", fields: [assignedById], references: [id], onDelete: SetNull)
+
+  @@index([contentItemId, userId])
+  @@map("content_assignments")
+}
+
+model ContentTag {
+  id             String               @id @default(uuid())
+  organizationId String               @map("organization_id")
+  name           String
+  colorHex       String               @default("#6366F1") @map("color_hex")
+  createdAt      DateTime             @default(now()) @map("created_at")
+
+  organization   Organization         @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  items          ContentTagRelation[]
+
+  @@unique([organizationId, name])
+  @@map("content_tags")
+}
+
+model ContentTagRelation {
+  contentItemId String      @map("content_item_id")
+  tagId         String      @map("tag_id")
+
+  contentItem   ContentItem @relation(fields: [contentItemId], references: [id], onDelete: Cascade)
+  tag           ContentTag  @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([contentItemId, tagId])
+  @@map("content_tag_relations")
+}
+
+model ContentActivityLog {
+  id            String      @id @default(uuid())
+  contentItemId String      @map("content_item_id")
+  actorId       String?     @map("actor_id")
+  action        String      // CREATED, UPDATED, SUBMITTED_FOR_REVIEW, CHANGES_REQUESTED, APPROVED, REJECTED, SCHEDULED, PUBLISHED, ARCHIVED, COMMENTED
+  details       Json        @default("{}")
+  createdAt     DateTime    @default(now()) @map("created_at")
+
+  contentItem   ContentItem @relation(fields: [contentItemId], references: [id], onDelete: Cascade)
+  actor         User?       @relation("ContentActivityActor", fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([contentItemId, createdAt])
+  @@map("content_activity_logs")
+}
+
+model SocialAccount {
+  id                String             @id @default(uuid())
+  integrationId     String?            @map("integration_id")
+  organizationId    String             @map("organization_id")
+  brandId           String?            @map("brand_id")
+  platform          String             // LINKEDIN, META, TWITTER, YOUTUBE, PINTEREST, INSTAGRAM
+  externalAccountId String             @map("external_account_id")
+  displayName       String             @map("display_name")
+  accountHandle     String?            @map("account_handle")
+  profileImageUrl   String?            @map("profile_image_url")
+  status            String             @default("ACTIVE") // ACTIVE, EXPIRED, DISCONNECTED, ERROR
+  capabilities      Json               @default("{}")
+  connectedById     String?            @map("connected_by_id")
+  tokenExpiresAt    DateTime?          @map("token_expires_at")
+  createdAt         DateTime           @default(now()) @map("created_at")
+  updatedAt         DateTime           @default(now()) @updatedAt @map("updated_at")
+
+  integration       Integration?       @relation(fields: [integrationId], references: [id], onDelete: Cascade)
+  organization      Organization       @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  brand             Brand?             @relation(fields: [brandId], references: [id], onDelete: SetNull)
+  connectedBy       User?              @relation("SocialAccountConnectedBy", fields: [connectedById], references: [id], onDelete: SetNull)
+  credentials       SocialCredential?
+  postTargets       SocialPostTarget[]
+
+  @@unique([organizationId, platform, externalAccountId])
+  @@index([organizationId, status])
+  @@map("social_accounts")
+}
+
+model SocialCredential {
+  id                    String        @id @default(uuid())
+  socialAccountId       String        @unique @map("social_account_id")
+  encryptedAccessToken  String        @map("encrypted_access_token")
+  encryptedRefreshToken String?       @map("encrypted_refresh_token")
+  iv                    String        @map("iv")
+  tag                   String        @map("tag")
+  tokenExpiresAt        DateTime?     @map("token_expires_at")
+  scopes                String[]      @default([])
+  keyVersion            Int           @default(1) @map("key_version")
+  createdAt             DateTime      @default(now()) @map("created_at")
+  updatedAt             DateTime      @updatedAt @map("updated_at")
+
+  socialAccount         SocialAccount @relation(fields: [socialAccountId], references: [id], onDelete: Cascade)
+
+  @@map("social_credentials")
+}
+
+// BR-010 · FR-SOC-01 · RULE-01/04/05. Delivery state is separate from
+// legacy SocialPost so the legacy publisher cannot enqueue a Reel.
+model Reel {
+  id               String       @id @default(uuid())
+  organizationId   String       @map("organization_id")
+  organization     Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  authorId         String
+  target           String
+  status           String       @default("RENDERING")
+  revision         Int          @default(1)
+  approvedRevision Int?
+  approvedBy       String?
+  scheduledAt      DateTime     @db.Timestamptz(3)
+  deliveryKey      String       @unique
+  containerId      String?
+  providerMediaId  String?
+  permalink        String?
+  dryRun           Boolean      @default(true)
+  mode             String
+  kind             String
+  hook             String
+  message          String
+  cta              String
+  caption          String
+  mime             String
+  error            String?
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+
+  @@index([organizationId, status])
+  @@index([status, scheduledAt])
+  @@map("reels")
+}
+
+model SocialPost {
+  id             String             @id @default(uuid())
+  organizationId String             @map("organization_id")
+  brandId        String?            @map("brand_id")
+  campaignId     String?            @map("campaign_id")
+  authorId       String?            @map("author_id")
+  content        String
+  mediaUrls      String[]           @default([]) @map("media_urls")
+  status         String             @default("DRAFT") // DRAFT, PENDING_APPROVAL, IN_REVIEW, APPROVED, CHANGES_REQUESTED, REJECTED, SCHEDULED, PUBLISHED, PARTIALLY_PUBLISHED, FAILED
+  scheduledAt    DateTime?          @map("scheduled_at")
+  publishedAt    DateTime?          @map("published_at")
+  version        Int                @default(1)
+  ownerId        String?            @map("owner_id")
+  createdAt      DateTime           @default(now()) @map("created_at")
+  updatedAt      DateTime           @updatedAt @map("updated_at")
+
+  organization   Organization       @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  brand          Brand?             @relation(fields: [brandId], references: [id], onDelete: SetNull)
+  campaign       Campaign?          @relation(fields: [campaignId], references: [id], onDelete: SetNull)
+  owner          User?              @relation("SocialPostOwner", fields: [ownerId], references: [id], onDelete: SetNull)
+  author         User?              @relation("SocialPostAuthor", fields: [authorId], references: [id], onDelete: SetNull)
+  targets        SocialPostTarget[]
+  metrics        SocialPostMetric[]
+
+  @@index([organizationId, status])
+  @@index([scheduledAt])
+  @@map("social_posts")
+}
+
+model SocialPostTarget {
+  id              String             @id @default(uuid())
+  postId          String             @map("post_id")
+  socialAccountId String             @map("social_account_id")
+  platform        String             @default("TWITTER") // TWITTER, LINKEDIN, META, INSTAGRAM, YOUTUBE
+  customContent   String?            @map("custom_content")
+  providerPostId  String?            @map("provider_post_id")
+  publishedUrl    String?            @map("published_url")
+  status          String             @default("SCHEDULED") // SCHEDULED, PUBLISHING, PUBLISHED, FAILED
+  errorMessage    String?            @map("error_message")
+  idempotencyKey  String             @unique @map("idempotency_key")
+  publishedAt     DateTime?          @map("published_at")
+  createdAt       DateTime           @default(now()) @map("created_at")
+
+  post            SocialPost         @relation(fields: [postId], references: [id], onDelete: Cascade)
+  socialAccount   SocialAccount      @relation(fields: [socialAccountId], references: [id], onDelete: Cascade)
+  metrics         SocialPostMetric[]
+
+  @@index([postId, status])
+  @@map("social_post_targets")
+}
+
+model SocialMediaAsset {
+  id              String        @id @default(uuid())
+  organizationId  String        @map("organization_id")
+  brandId         String?       @map("brand_id")
+  filename        String
+  originalName    String        @map("original_name")
+  mimeType        String        @map("mime_type")
+  sizeBytes       Int           @map("size_bytes")
+  storageUrl      String        @map("storage_url")
+  width           Int?
+  height          Int?
+  durationSeconds Float?        @map("duration_seconds")
+  createdAt       DateTime      @default(now()) @map("created_at")
+
+  organization    Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  brand           Brand?        @relation(fields: [brandId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId, createdAt])
+  @@map("social_media_assets")
+}
+
+model SocialPostMetric {
+  id             String            @id @default(uuid())
+  postId         String            @map("post_id")
+  targetId       String?           @map("target_id")
+  platform       String            @default("TWITTER")
+  impressions    Int               @default(0)
+  reach          Int               @default(0)
+  likes          Int               @default(0)
+  comments       Int               @default(0)
+  shares         Int               @default(0)
+  clicks         Int               @default(0)
+  engagementRate Float             @default(0.0) @map("engagement_rate")
+  syncedAt       DateTime          @default(now()) @map("synced_at")
+
+  post           SocialPost        @relation(fields: [postId], references: [id], onDelete: Cascade)
+  target         SocialPostTarget? @relation(fields: [targetId], references: [id], onDelete: SetNull)
+
+  @@index([postId, syncedAt])
+  @@map("social_post_metrics")
+}
+
+// ----------------------------------------------------
+// 7. Paid Advertising & Analytics Facts
+// ----------------------------------------------------
+
+model AdAccount {
+  id                 String          @id @default(uuid())
+  integrationId      String          @map("integration_id")
+  externalCustomerId String          @map("external_customer_id")
+  name               String
+  currency           String          @default("USD")
+  timezone           String          @default("UTC")
+  status             String          @default("ACTIVE")
+  createdAt          DateTime        @default(now()) @map("created_at")
+
+  integration        Integration     @relation(fields: [integrationId], references: [id], onDelete: Cascade)
+  dailyMetrics       AdDailyMetric[]
+
+  @@map("ad_accounts")
+}
+
+model AdDailyMetric {
+  id                    String    @id @default(uuid())
+  adAccountId           String    @map("ad_account_id")
+  campaignId            String    @map("campaign_id")
+  campaignName          String    @map("campaign_name")
+  date                  DateTime  @db.Date
+  impressions           BigInt    @default(0)
+  clicks                BigInt    @default(0)
+  costMicros            BigInt    @default(0) @map("cost_micros")
+  conversions           Decimal   @default(0) @db.Decimal(12, 4)
+  conversionValueMicros BigInt    @default(0) @map("conversion_value_micros")
+  createdAt             DateTime  @default(now()) @map("created_at")
+
+  adAccount             AdAccount @relation(fields: [adAccountId], references: [id], onDelete: Cascade)
+
+  @@unique([adAccountId, campaignId, date])
+  @@map("ad_daily_metrics")
+}
+
+model AnalyticsDaily {
+  id             String   @id @default(uuid())
+  websiteId      String   @map("website_id")
+  source         String   // GSC, GA4
+  date           DateTime @db.Date
+  dimensions     Json     @default("{}") // { page, query, channel, country, device }
+  dimensionsHash String   @default("") @map("dimensions_hash")
+  metrics        Json     @default("{}") // { clicks, impressions, ctr, position, sessions, users, revenue }
+  sourceMetadata Json     @default("{}") @map("source_metadata")
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  website        Website  @relation(fields: [websiteId], references: [id], onDelete: Cascade)
+
+  @@unique([websiteId, source, date, dimensionsHash])
+  @@index([websiteId, source, date])
+  @@map("analytics_daily")
+}
+
+// ----------------------------------------------------
+// 8. Campaigns, Tasks, Approvals & Recommendations
+// ----------------------------------------------------
+
+model Campaign {
+  id             String        @id @default(uuid())
+  organizationId String        @map("organization_id")
+  name           String
+  channel        String        // MULTI_CHANNEL, SEO, CONTENT, PAID_ADS, SOCIAL
+  goal           String?
+  budgetMicros   BigInt        @default(0) @map("budget_micros")
+  currency       String        @default("USD")
+  startDate      DateTime      @map("start_date") @db.Date
+  endDate        DateTime?     @map("end_date") @db.Date
+  status         String        @default("PLANNED") // PLANNED, ACTIVE, PAUSED, COMPLETED
+  ownerId        String?       @map("owner_id")
+  createdAt      DateTime      @default(now()) @map("created_at")
+  updatedAt      DateTime      @updatedAt @map("updated_at")
+
+  organization   Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  owner          User?         @relation("CampaignOwner", fields: [ownerId], references: [id], onDelete: SetNull)
+  contentItems   ContentItem[]
+  socialPosts    SocialPost[]
+
+  @@map("campaigns")
+}
+
+model Task {
+  id               String       @id @default(uuid())
+  organizationId   String       @map("organization_id")
+  title            String
+  description      String?
+  status           String       @default("TODO") // BACKLOG, TODO, IN_PROGRESS, BLOCKED, IN_REVIEW, DONE, CANCELLED
+  priority         String       @default("MEDIUM") // URGENT, HIGH, MEDIUM, LOW
+  ownerId          String?      @map("owner_id")
+  assigneeId       String?      @map("assignee_id")
+  dueAt            DateTime?    @map("due_at")
+  labels           String[]     @default([])
+  linkedEntityType String?      @map("linked_entity_type")
+  linkedEntityId   String?      @map("linked_entity_id")
+  createdAt        DateTime     @default(now()) @map("created_at")
+  updatedAt        DateTime     @updatedAt @map("updated_at")
+
+  organization     Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  owner            User?        @relation("TaskOwner", fields: [ownerId], references: [id], onDelete: SetNull)
+  assignee         User?        @relation("TaskAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
+  recommendations  Recommendation[] @relation("RecommendationTask")
+
+  @@index([organizationId, status, priority])
+  @@map("tasks")
+}
+
+model Approval {
+  id         String    @id @default(uuid())
+  entityType String    @map("entity_type") // CONTENT_ITEM, SOCIAL_POST, AD_RECOMMENDATION
+  entityId   String    @map("entity_id")
+  reviewerId String?   @map("reviewer_id")
+  status     String    @default("PENDING") // PENDING, APPROVED, REJECTED, CHANGES_REQUESTED
+  decisionAt DateTime? @map("decision_at")
+  comment    String?
+  version    Int       @default(1)
+  createdAt  DateTime  @default(now()) @map("created_at")
+
+  reviewer   User?     @relation("ApprovalReviewer", fields: [reviewerId], references: [id], onDelete: SetNull)
+
+  @@map("approvals")
+}
+
+model Recommendation {
+  id               String       @id @default(uuid())
+  organizationId   String       @map("organization_id")
+  websiteId        String?      @map("website_id")
+  title            String       @default("")
+  category         String       @default("SEO") // TECHNICAL_SEO, BACKLINK_RECOVERY, CONTENT_GAP, PAGE_SPEED
+  type             String       // SEO_IMPROVEMENT, AD_PACING, CONTENT_GAP, KEYWORD_OPPORTUNITY
+  impactHypothesis String       @map("impact_hypothesis")
+  effort           String       // LOW, MEDIUM, HIGH
+  confidence       Decimal      @db.Decimal(3, 2) // 0.00 to 1.00
+  evidence         Json         @default("{}")
+  suggestedAction  String       @map("suggested_action")
+  status           String       @default("PENDING") // PENDING, ACCEPTED, DISMISSED
+  dismissedReason  String?      @map("dismissed_reason")
+  decisionDate     DateTime?    @map("decision_date")
+  acceptedTaskId   String?      @map("accepted_task_id")
+  deduplicationKey String?      @map("deduplication_key")
+  ownerId          String?      @map("owner_id")
+  createdAt        DateTime     @default(now()) @map("created_at")
+  updatedAt        DateTime     @default(now()) @updatedAt @map("updated_at")
+
+  organization     Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  website          Website?     @relation(fields: [websiteId], references: [id], onDelete: SetNull)
+  owner            User?        @relation("RecommendationOwner", fields: [ownerId], references: [id], onDelete: SetNull)
+  acceptedTask     Task?        @relation("RecommendationTask", fields: [acceptedTaskId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId, status])
+  @@index([organizationId, websiteId, status])
+  @@index([organizationId, category])
+  @@index([deduplicationKey])
+  @@map("recommendations")
+}
+
+model Report {
+  id             String       @id @default(uuid())
+  organizationId String       @map("organization_id")
+  title          String
+  templateType   String       @map("template_type") // EXECUTIVE, SEO, PAID_MEDIA, FULL_AUDIT
+  filters        Json         @default("{}")
+  schedule       String?
+  status         String       @default("ACTIVE")
+  createdAt      DateTime     @default(now()) @map("created_at")
+
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  runs           ReportRun[]
+
+  @@map("reports")
+}
+
+model ReportRun {
+  id          String    @id @default(uuid())
+  reportId    String    @map("report_id")
+  status      String    @default("GENERATING") // GENERATING, COMPLETED, FAILED
+  filePath    String?   @map("file_path")
+  fileFormat  String    @map("file_format") // PDF, CSV
+  generatedAt DateTime? @map("generated_at")
+  createdAt   DateTime  @default(now()) @map("created_at")
+
+  report      Report    @relation(fields: [reportId], references: [id], onDelete: Cascade)
+
+  @@map("report_runs")
+}
+
+model AuditLog {
+  id             String       @id @default(uuid())
+  organizationId String       @map("organization_id")
+  actorId        String?      @map("actor_id")
+  action         String
+  entityType     String       @map("entity_type")
+  entityId       String       @map("entity_id")
+  outcome        String       @default("SUCCESS") // SUCCESS, FAILURE
+  ipAddress      String?      @map("ip_address")
+  userAgent      String?      @map("user_agent")
+  metadata       Json         @default("{}")
+  occurredAt     DateTime     @default(now()) @map("occurred_at")
+
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  actor          User?        @relation("AuditActor", fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId, occurredAt])
+  @@map("audit_logs")
+}
+
+// ----------------------------------------------------
+// 12. Phase 6.3 Competitor Intelligence & SEO Analysis
+// ----------------------------------------------------
+
+model CompetitorDomain {
+  id             String      @id @default(uuid())
+  organizationId String      @map("organization_id")
+  websiteId      String      @map("website_id")
+  domain         String      // Normalized e.g. "competitor.com"
+  name           String      // Display label e.g. "Acme Rival"
+  status         String      @default("ACTIVE") // ACTIVE, ARCHIVED
+  firstTrackedAt DateTime    @default(now()) @map("first_tracked_at")
+  lastAnalyzedAt DateTime?   @map("last_analyzed_at")
+  metadata       Json        @default("{}")
+
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  website        Website      @relation(fields: [websiteId], references: [id], onDelete: Cascade)
+
+  keywords       CompetitorKeywordRanking[]
+  contentAudits  CompetitorContentAudit[]
+  backlinkGaps   CompetitorBacklinkGap[]
+  opportunities  CompetitorOpportunity[]
+  analysisRuns   CompetitorAnalysisRun[]
+
+  @@unique([websiteId, domain])
+  @@index([organizationId, websiteId])
+  @@index([websiteId, status])
+  @@map("competitor_domains")
+}
+
+model CompetitorKeywordRanking {
+  id                 String           @id @default(uuid())
+  competitorDomainId String           @map("competitor_domain_id")
+  keyword            String
+  searchIntent       String?          @map("search_intent") // INFORMATIONAL, COMMERCIAL, TRANSACTIONAL, NAVIGATIONAL
+  searchVolume       Int?             @map("search_volume")
+  keywordDifficulty  Int?             @map("keyword_difficulty") // 0 - 100
+  cpc                Decimal?         @db.Decimal(10, 2)
+  competitorRank     Int?             @map("competitor_rank") // 1 - 100 or null if unranked
+  competitorUrl      String?          @map("competitor_url")
+  userRank           Int?             @map("user_rank") // user's current rank or null
+  userUrl            String?          @map("user_url")
+  gapCategory        String           @map("gap_category") // MISSING_KEYWORD, COMPETITOR_ADVANTAGE, RANKING_OPPORTUNITY, SHARED_KEYWORD, USER_ADVANTAGE
+  searchEngine       String           @default("google") @map("search_engine")
+  country            String           @default("us")
+  language           String           @default("en")
+  device             String           @default("desktop")
+  dataSource         String           @default("DATAFORSEO_LIVE") @map("data_source") // DATAFORSEO_LIVE, SYNTHETIC, MANUAL
+  observedAt         DateTime         @default(now()) @map("observed_at")
+
+  competitorDomain   CompetitorDomain @relation(fields: [competitorDomainId], references: [id], onDelete: Cascade)
+
+  @@index([competitorDomainId, gapCategory])
+  @@index([competitorDomainId, keyword])
+  @@index([competitorDomainId, observedAt])
+  @@map("competitor_keyword_rankings")
+}
+
+model CompetitorContentAudit {
+  id                      String           @id @default(uuid())
+  competitorDomainId      String           @map("competitor_domain_id")
+  keyword                 String?
+  competitorUrl           String           @map("competitor_url")
+  userUrl                 String?          @map("user_url")
+  crawlStatus             String           @default("SUCCESS") @map("crawl_status") // SUCCESS, BLOCKED, TIMEOUT, FAILED
+  failureReason           String?          @map("failure_reason")
+  competitorTitle         String?          @map("competitor_title")
+  competitorMetaDesc      String?          @map("competitor_meta_desc")
+  competitorWordCount     Int?             @map("competitor_word_count")
+  competitorH1Count       Int?             @map("competitor_h1_count")
+  competitorH2Count       Int?             @map("competitor_h2_count")
+  competitorSchemaTypes   String[]         @default([]) @map("competitor_schema_types")
+  competitorInternalLinks Int?             @map("competitor_internal_links")
+  competitorExternalLinks Int?             @map("competitor_external_links")
+  userTitle               String?          @map("user_title")
+  userMetaDesc            String?          @map("user_meta_desc")
+  userWordCount           Int?             @map("user_word_count")
+  userH1Count             Int?             @map("user_h1_count")
+  userH2Count             Int?             @map("user_h2_count")
+  userSchemaTypes         String[]         @default([]) @map("user_schema_types")
+  userInternalLinks       Int?             @map("user_internal_links")
+  userExternalLinks       Int?             @map("user_external_links")
+  comparisonSummary       Json             @default("{}") @map("comparison_summary")
+  auditedAt               DateTime         @default(now()) @map("audited_at")
+
+  competitorDomain        CompetitorDomain @relation(fields: [competitorDomainId], references: [id], onDelete: Cascade)
+
+  @@index([competitorDomainId, keyword])
+  @@index([competitorDomainId, crawlStatus])
+  @@map("competitor_content_audits")
+}
+
+model CompetitorBacklinkGap {
+  id                   String           @id @default(uuid())
+  competitorDomainId   String           @map("competitor_domain_id")
+  referringDomain      String           @map("referring_domain")
+  domainAuthority      Int?             @map("domain_authority")
+  competitorLinksCount Int              @default(1) @map("competitor_links_count")
+  userLinksCount       Int              @default(0) @map("user_links_count")
+  targetCompetitorUrl  String?          @map("target_competitor_url")
+  dataSource           String           @default("DATAFORSEO_LIVE") @map("data_source") // DATAFORSEO_LIVE, CSV_IMPORT, INTERNAL_VERIFIED
+  discoveredAt         DateTime         @default(now()) @map("discovered_at")
+
+  competitorDomain     CompetitorDomain @relation(fields: [competitorDomainId], references: [id], onDelete: Cascade)
+
+  @@unique([competitorDomainId, referringDomain])
+  @@index([competitorDomainId, domainAuthority])
+  @@map("competitor_backlink_gaps")
+}
+
+model CompetitorOpportunity {
+  id                 String           @id @default(uuid())
+  organizationId     String           @map("organization_id")
+  websiteId          String           @map("website_id")
+  competitorDomainId String           @map("competitor_domain_id")
+  type               String           // KEYWORD_GAP, CONTENT_DEFICIT, BACKLINK_INTERSECT
+  title              String
+  description        String
+  priority           String           // HIGH, MEDIUM, LOW
+  opportunityScore   Decimal          @db.Decimal(3, 2) @map("opportunity_score") // 0.00 to 1.00
+  confidence         Decimal          @db.Decimal(3, 2) @default(1.00)
+  formulaVersion     String           @default("v1.0") @map("formula_version")
+  scoringInputs      Json             @default("{}") @map("scoring_inputs")
+  evidence           Json             @default("{}")
+  suggestedAction    String           @map("suggested_action")
+  status             String           @default("OPEN") // OPEN, CONVERTED_TO_RECOMMENDATION, DISMISSED
+  recommendationId   String?          @map("recommendation_id")
+  deduplicationKey   String?          @map("deduplication_key")
+  createdAt          DateTime         @default(now()) @map("created_at")
+  updatedAt          DateTime         @default(now()) @updatedAt @map("updated_at")
+
+  organization       Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  website            Website          @relation(fields: [websiteId], references: [id], onDelete: Cascade)
+  competitorDomain   CompetitorDomain @relation(fields: [competitorDomainId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, websiteId, status])
+  @@index([websiteId, opportunityScore])
+  @@index([deduplicationKey])
+  @@map("competitor_opportunities")
+}
+
+model CompetitorAnalysisRun {
+  id                   String           @id @default(uuid())
+  organizationId       String           @map("organization_id")
+  websiteId            String           @map("website_id")
+  competitorDomainId   String           @map("competitor_domain_id")
+  analysisType         String           @map("analysis_type") // FULL, KEYWORD_GAP, CONTENT_GAP, BACKLINK_GAP
+  status               String           @default("QUEUED") // QUEUED, RUNNING, COMPLETED, FAILED
+  jobId                String?          @map("job_id")
+  startedAt            DateTime?        @map("started_at")
+  completedAt          DateTime?        @map("completed_at")
+  failureReason        String?          @map("failure_reason")
+  provider             String           @default("DATAFORSEO")
+  providerCost         Decimal?         @db.Decimal(8, 4) @map("provider_cost")
+  providerRequestCount Int              @default(0) @map("provider_request_count")
+  metricsSummary       Json             @default("{}") @map("metrics_summary")
+  createdAt            DateTime         @default(now()) @map("created_at")
+
+  organization         Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  website              Website          @relation(fields: [websiteId], references: [id], onDelete: Cascade)
+  competitorDomain     CompetitorDomain @relation(fields: [competitorDomainId], references: [id], onDelete: Cascade)
+
+  @@index([websiteId, status])
+  @@index([competitorDomainId, analysisType])
+  @@map("competitor_analysis_runs")
+}
