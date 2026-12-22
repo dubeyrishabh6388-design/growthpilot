@@ -4,6 +4,8 @@ import { api } from '../services/apiClient';
 
 export function InstagramSettings() {
   const [config,setConfig] = useState<Awaited<ReturnType<typeof api.reelInstagram>>>();
+  const [manual,setManual] = useState(false);
+  const [found,setFound] = useState('');
   const [busy,setBusy] = useState(false);
   const [error,setError] = useState('');
   const [notice,setNotice] = useState('');
@@ -22,7 +24,7 @@ export function InstagramSettings() {
       <h2 id="instagram-title" className="font-bold text-lg">Instagram · Reel Studio</h2>
       <span className="rounded-full bg-orange-500/10 text-orange-700 dark:text-orange-300 px-3 py-1 text-xs font-bold">{config.dryRun?'DRY RUN':'LIVE'}</span>
     </div>
-    <p>@trycorane · {config.accountId?'Saved · unverified':'No token saved in this vault'}</p>
+    <p>@trycorane · {config.accountId?'Saved · publishing permissions unverified':'No token saved in this vault'}</p>
     {!config.available ? <p role="alert">The server vault is unavailable.</p> : !config.dryRun ?
       <p>Credential changes are disabled during live publishing.</p> :
       <form autoComplete="off" className="space-y-4" onSubmit={async e=>{
@@ -30,28 +32,49 @@ export function InstagramSettings() {
         if(busy) return;
         const form=e.currentTarget;
         const fields=new FormData(form);
+        const token=String(fields.get('instagramToken')).trim();
+        const lookup=!manual && !found;
         setBusy(true); setError(''); setNotice('');
         try {
-          const data=await api.reelInstagram({accountId:String(fields.get('accountId')).trim(),token:String(fields.get('instagramToken')).trim()});
+          if(lookup){
+            const match=await api.lookupInstagram(token);
+            setFound(match.accountId);
+            setNotice('Found @trycorane. Review the ID and save to keep this token.');
+            return;
+          }
+          const data=await api.reelInstagram({accountId:found || String(fields.get('accountId')).trim(),token});
+          (form.elements.namedItem('instagramToken') as HTMLInputElement).value='';
+          setFound('');
+          setManual(false);
           setConfig(data);
-          setNotice('Token saved securely. No request was sent to Instagram.');
-        } catch {
+          setNotice('Token saved securely. Publishing remains off.');
+        } catch (err: any) {
+          if(lookup){
+            setError([400,422].includes(err.status) ? err.message : 'Could not fetch the Instagram ID. Please try again.');
+            return;
+          }
           setError('Could not save credentials. Check the account ID and token, then try again.');
         } finally {
-          (form.elements.namedItem('instagramToken') as HTMLInputElement).value='';
           setBusy(false);
         }
       }}>
         <div className="grid gap-4 md:grid-cols-2">
-          <label className="font-semibold">Instagram Business Account ID
-            <input className={input} name="accountId" required inputMode="numeric" pattern="[1-9][0-9]{4,24}" defaultValue={config.accountId??''} placeholder="Numeric Instagram ID" disabled={busy}/>
-          </label>
           <label className="font-semibold">Meta system-user access token
-            <input className={input} name="instagramToken" type="password" autoComplete="new-password" required minLength={20} maxLength={4096} spellCheck={false} disabled={busy} placeholder={config.accountId?'Paste a replacement token':'Paste your token here'}/>
+            <input className={input} name="instagramToken" onChange={()=>{setFound('');setError('');setNotice('')}} type="password" autoComplete="new-password" required minLength={20} maxLength={4096} spellCheck={false} disabled={busy} placeholder={config.accountId?'Paste a replacement token':'Paste your token here'}/>
           </label>
+          {(found || manual) && <label className="font-semibold">Instagram Business Account ID
+            <input key={manual?'manual':'auto'} className={input} name="accountId" required inputMode="numeric" pattern="[1-9][0-9]{4,24}" readOnly={!manual} defaultValue={found || config.accountId || ''} placeholder="Numeric Instagram ID" disabled={busy}/>
+          </label>}
         </div>
-        <p className="text-xs leading-5">Use the Instagram ID from your Unified Login setup. Saving encrypts the token on the server. It does not verify permissions or publish anything.</p>
-        <button disabled={busy} className="flex items-center justify-center gap-2 rounded-full bg-orange-700 hover:bg-orange-800 px-5 py-2.5 text-white font-semibold disabled:opacity-60 focus-visible:outline-offset-4"><LockKeyhole size={16}/>{busy?'Saving…':config.accountId?'Replace token':'Save token'}</button>
+        <p className="text-xs leading-5">{manual || found
+          ? 'Saving encrypts the token on the server. Nothing will be published.'
+          : 'Fetch Instagram ID sends your token to Meta for a read-only lookup of @trycorane. Nothing is saved until you confirm.'}</p>
+        <div className="flex flex-wrap gap-3 items-center">
+        <button disabled={busy} className="flex items-center justify-center gap-2 rounded-full bg-orange-700 hover:bg-orange-800 px-5 py-2.5 text-white font-semibold disabled:opacity-60 focus-visible:outline-offset-4"><LockKeyhole size={16}/>{!manual && !found ? (busy?'Looking up…':'Fetch Instagram ID') : (busy?'Saving…':config.accountId?'Replace token':'Save token')}</button>
+          <button type="button" disabled={busy} className="underline underline-offset-4 text-sm" onClick={()=>{
+            setManual(!manual); setFound(''); setNotice(''); setError('');
+          }}>{manual?'Use automatic lookup':'Enter ID manually'}</button>
+        </div>
         <p role="status">{notice}</p>
         {error && <p role="alert" className="text-red-600 dark:text-red-300">{error}</p>}
       </form>}

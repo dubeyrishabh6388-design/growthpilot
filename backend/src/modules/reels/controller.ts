@@ -1,3 +1,4 @@
+import { findTrycorane, lookupErrors, lookupInput } from './discovery.js';
 import { credentials, deliveryKeys, isOwner, savedKeys, saveKeys } from './instagram.js';
 import { CryptoVault } from '../../services/crypto-vault.js';
 import { Router, Request, Response, RequestHandler } from 'express';
@@ -84,6 +85,13 @@ reels.route('/instagram')
   }))
   .post(wrap(async(req,res)=>{
     if(live()) return res.status(409).json({error:'Switch to dry run before changing credentials.'});
+    if(req.body?.lookup===true){
+      const input=lookupInput.safeParse(req.body);
+      if(!input.success) return res.status(400).json({error:'Check the token format.'});
+      const match=await findTrycorane(input.data.token);
+      if(typeof match==='string') return res.status(422).json({error:lookupErrors[match]});
+      return res.json(match);
+    }
     const input=credentials.safeParse(req.body);
     if(!input.success) return res.status(400).json({error:'Enter a numeric Instagram account ID and a valid token format.'});
     const {organizationId,userId}=req.user!;

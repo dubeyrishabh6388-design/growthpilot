@@ -185,6 +185,11 @@ class ApiClient {
     return json.data;
   }
 
+  lookupInstagram(token:string) {
+    return this.request<{accountId:string; username:string}>('/social/reels/instagram',
+      {method:'POST', body:JSON.stringify({lookup:true,token})}, false, 'raw');
+  }
+
   reelInstagram(input?: {accountId:string; token:string}) {
     return this.request<{accountId:string|null; dryRun:boolean; available:boolean}>('/social/reels/instagram',
       input ? {method:'POST', body:JSON.stringify(input)} : {}, false, 'raw');
