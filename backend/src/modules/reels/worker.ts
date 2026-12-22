@@ -5,6 +5,7 @@ import type { Prisma, Reel } from '@prisma/client';
 import { prisma } from '../../config/database.js';
 import { createWorkerConnection } from '../../config/redis.js';
 import { prepareMedia } from './media.js';
+import { persist, restore } from './storage.js';
 import { meta, Provider } from './meta.js';
 import { canSign, fetchUrl, live, media, role, source } from './policy.js';
 
@@ -21,7 +22,9 @@ export async function render(row:Reel) {
   const claimed=await move(row,'PROCESSING');
   if(!claimed) return;
   try {
+    if(row.mime) await restore(row,source(row.id),'source');
     await prepareMedia(row.mime?source(row.id):null,media(row),row);
+    await persist(row,media(row),'preview');
     await move(claimed,'READY');
   } catch {
     await move(claimed,'FAILED',{error:'Could not process media. Check format, dimensions, duration and FFmpeg configuration.'});

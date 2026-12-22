@@ -1,4 +1,5 @@
 import express from 'express';
+import path from 'node:path';
 import cors from 'cors';
 import helmet from 'helmet';
 import cookieParser from 'cookie-parser';
@@ -50,7 +51,17 @@ const PORT = process.env.PORT || 4000;
 app.set('trust proxy', process.env.TRUST_PROXY || 'loopback');
 
 // Security & Parsing Middleware
-app.use(helmet());
+const cloud = process.env.GP_FREE_HOST === 'true';
+app.use(helmet(cloud ? {contentSecurityPolicy:{directives:{
+  imgSrc:["'self'",'data:','blob:','https:'],mediaSrc:["'self'",'blob:'],
+}}} : {}));
+if (cloud) {
+  const root=path.resolve('web');
+  app.set('trust proxy',1);
+  app.use('/api/v1/auth/register',(_req,res)=>{res.sendStatus(403);});
+  app.use(express.static(root));
+  app.get(/^(?!\/api(?:\/|$)|\/health$).*/,(_req,res)=>res.sendFile(path.join(root,'index.html')));
+}
 app.use(
   cors({
     origin: (origin, callback) => {
@@ -61,7 +72,7 @@ app.use(
       const isAllowed = ALLOWED_ORIGINS.some(
         (allowed) =>
           origin.toLowerCase() === allowed.toLowerCase() ||
-          origin.toLowerCase().startsWith(allowed.toLowerCase())
+          (!cloud && origin.toLowerCase().startsWith(allowed.toLowerCase()))
       );
       if (isAllowed) {
         return callback(null, true);

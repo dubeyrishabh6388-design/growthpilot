@@ -102,7 +102,6 @@ class ApiClient {
         });
 
         const json = await res.json();
-        console.log('[apiClient] POST /auth/refresh status:', res.status, json);
         if (!res.ok || !json.success || !json.data?.token) {
           console.warn('[apiClient] Refresh rejected, invoking handleAuthFailure()');
           this.handleAuthFailure();

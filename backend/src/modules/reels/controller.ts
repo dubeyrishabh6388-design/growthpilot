@@ -1,5 +1,6 @@
 import { Router, Request, Response, RequestHandler } from 'express';
 import { randomUUID } from 'node:crypto';
+import { persist, restore } from './storage.js';
 import { mkdir, rm } from 'node:fs/promises';
 import { createWriteStream } from 'node:fs';
 import { pipeline } from 'node:stream/promises';
@@ -86,6 +87,10 @@ reels.post('/',wrap(async(req,res)=>{
   const dryRun=!live();
   const target=dryRun?'@trycorane':process.env.REEL_IG_ID;
   if(!target){await rm(source(id),{force:true});return res.status(503).json({error:'Instagram destination unavailable.'});}
+  if(data.mime) {
+    try { await persist({organizationId,id},source(id),'source'); }
+    catch {await rm(source(id),{force:true});return res.status(503).json({error:'Private media storage unavailable.'});}
+  }
   await prisma.$transaction([
     prisma.reel.create({data:{...data,id,organizationId,authorId:userId,target,dryRun,deliveryKey:randomUUID()}}),
     prisma.auditLog.create({data:{organizationId,actorId:userId,entityType:'REEL',entityId:id,action:'REEL_CREATED'}})
@@ -95,6 +100,7 @@ reels.post('/',wrap(async(req,res)=>{
 reels.get('/:id/media',wrap(async(req,res)=>{
   const row=await prisma.reel.findFirst({where:{organizationId:req.user!.organizationId,id:String(req.params.id)}});
   if(!row || ['RENDERING','PROCESSING','FAILED'].includes(row.status)) return res.sendStatus(404);
+  await restore(row,media(row),'preview');
   res.sendFile(media(row));
 }));
 reels.post('/:id/:action',wrap(async(req,res)=>{

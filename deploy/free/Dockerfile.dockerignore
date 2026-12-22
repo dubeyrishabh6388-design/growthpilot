@@ -1,0 +1,12 @@
+**
+!backend/package*.json
+!backend/prisma/schema.prisma
+!backend/tsconfig.json
+!backend/src/**
+!frontend/package*.json
+!frontend/src/**
+!frontend/index.html
+!frontend/*.ts
+!frontend/*.js
+!deploy/free/start.sh
+!deploy/free/bootstrap.cjs
