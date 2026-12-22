@@ -58,12 +58,12 @@ export const LoginPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen w-full flex flex-col md:flex-row bg-[#f6f9f6] text-[#111814] font-sans antialiased">
+    <div className="min-h-screen min-h-[100dvh] pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] w-full flex bg-white text-[#111814] font-sans antialiased">
       {/* =========================================================================
           LEFT SIDE: EXACT 50% WIDTH (50-50 SPLIT)
           Rich Enterprise Brand Highlights & Live Platform Telemetry
       ========================================================================= */}
-      <div className="w-full md:w-1/2 flex flex-col justify-between p-8 sm:p-10 lg:p-14 xl:p-16 bg-gradient-to-br from-[#f3f8f5] via-[#edf4ef] to-[#e4ede7] border-b md:border-b-0 md:border-r border-[#d8e2da] relative overflow-hidden">
+      <div className="hidden lg:flex lg:w-1/2 flex-col justify-between p-8 sm:p-10 lg:p-14 xl:p-16 dark:bg-none dark:bg-[#0c100f] bg-gradient-to-br from-[#f3f8f5] via-[#edf4ef] to-[#e4ede7] border-b md:border-b-0 md:border-r border-[#d8e2da] relative overflow-hidden">
         {/* Soft background ambient blurs */}
         <div className="absolute -top-20 -left-20 w-80 h-80 bg-orange-500/10 rounded-full blur-3xl pointer-events-none" />
         <div className="absolute -bottom-20 -right-20 w-80 h-80 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none" />
@@ -190,23 +190,28 @@ export const LoginPage: React.FC = () => {
           RIGHT SIDE: EXACT 50% WIDTH (50-50 SPLIT)
           Elevated, Clean & Beautiful Sign In Experience
       ========================================================================= */}
-      <div className="w-full md:w-1/2 flex items-center justify-center p-6 sm:p-10 lg:p-14 xl:p-16 bg-[#ffffff]">
-        <div className="w-full max-w-[420px] space-y-6">
-          {/* Header */}
+      <div className="w-full min-w-0 lg:w-1/2 flex flex-col items-center px-4 py-5 sm:px-8 lg:p-14 xl:p-16 bg-white">
+        <div className="w-full max-w-[420px] my-auto space-y-5 lg:space-y-6">
+          <div className="lg:hidden flex items-center gap-3">
+            <span className="grid place-items-center w-10 h-10 rounded-xl bg-orange-600 text-white">
+              <Compass className="w-6 h-6" aria-hidden="true" />
+            </span>
+            <span className="text-[22px] font-black tracking-tight">Growth<span className="text-orange-600 dark:text-orange-400">Pilot</span></span>
+          </div>
           <div className="space-y-2">
-            <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#111814]">
+            <h2 className="text-[24px] sm:text-3xl font-extrabold tracking-tight text-[#111814]">
               Sign in to your account
             </h2>
-            <p className="text-xs sm:text-sm text-[#55635a]">
+            <p className="hidden lg:block text-sm text-[#55635a]">
               Enter your credentials below to access your workspace.
             </p>
           </div>
 
           {/* Clean Card Framing */}
-          <div className="p-6 sm:p-8 rounded-3xl bg-[#ffffff] border border-[#dce5dc] shadow-[0_8px_30px_rgb(0,0,0,0.04)] space-y-5">
+          <div className="p-4 sm:p-7 lg:p-8 rounded-3xl bg-white border border-[#dce5dc] shadow-[0_8px_30px_rgb(0,0,0,0.04)] space-y-5">
             {/* Error Message */}
             {error && (
-              <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 flex items-start gap-2.5 text-xs text-rose-800">
+              <div role="alert" className="break-words p-3.5 rounded-xl bg-rose-50 border border-rose-200 flex items-start gap-2.5 text-xs text-rose-800">
                 <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
                 <span className="leading-relaxed font-semibold">{error}</span>
               </div>
@@ -216,7 +221,7 @@ export const LoginPage: React.FC = () => {
             <form onSubmit={handleSubmit} className="space-y-4">
               {/* Email Field */}
               <div>
-                <label className="block text-xs font-bold text-[#111814] mb-1.5">
+                <label htmlFor="login-email" className="block text-[14px] font-semibold text-[#111814] mb-1.5">
                   Email address
                 </label>
                 <div className="relative">
@@ -224,13 +229,13 @@ export const LoginPage: React.FC = () => {
                     <Mail className="w-4 h-4" />
                   </div>
                   <input
-                    type="email"
+                    id="login-email" name="email" type="email" autoCapitalize="none" spellCheck={false} enterKeyHint="next"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="name@company.com"
                     autoComplete="email"
                     required
-                    className="w-full h-11 pl-10 pr-4 bg-[#f8faf8] border border-[#d6e0d8] rounded-xl text-xs sm:text-sm text-[#111814] placeholder-[#8fa094] focus:outline-none focus:bg-white focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 transition shadow-xs"
+                    className="w-full min-w-0 h-[48px] pl-10 pr-4 bg-[#f8faf8] border border-[#d6e0d8] rounded-xl text-[16px] text-[#111814] placeholder-[#65736a] focus:outline-none focus:bg-white focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 transition shadow-xs"
                   />
                 </div>
               </div>
@@ -238,7 +243,7 @@ export const LoginPage: React.FC = () => {
               {/* Password Field */}
               <div>
                 <div className="flex items-center justify-between mb-1.5">
-                  <label className="block text-xs font-bold text-[#111814]">
+                  <label htmlFor="login-password" className="block text-[14px] font-semibold text-[#111814]">
                     Password
                   </label>
                 </div>
@@ -247,19 +252,19 @@ export const LoginPage: React.FC = () => {
                     <Lock className="w-4 h-4" />
                   </div>
                   <input
-                    type={showPassword ? 'text' : 'password'}
+                    id="login-password" name="password" enterKeyHint="go" type={showPassword ? 'text' : 'password'}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="••••••••••••"
                     autoComplete="current-password"
                     required
-                    className="w-full h-11 pl-10 pr-11 bg-[#f8faf8] border border-[#d6e0d8] rounded-xl text-xs sm:text-sm text-[#111814] placeholder-[#8fa094] focus:outline-none focus:bg-white focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 transition shadow-xs"
+                    className="w-full min-w-0 h-[48px] pl-10 pr-[46px] bg-[#f8faf8] border border-[#d6e0d8] rounded-xl text-[16px] text-[#111814] placeholder-[#65736a] focus:outline-none focus:bg-white focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 transition shadow-xs"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
                     aria-label={showPassword ? 'Hide password' : 'Show password'}
-                    className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-[#55635a] hover:text-[#111814] transition cursor-pointer"
+                    className="absolute inset-y-0 right-0 w-[44px] flex justify-center items-center text-[#55635a] hover:text-[#111814] transition cursor-pointer"
                   >
                     {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                   </button>
@@ -267,13 +272,13 @@ export const LoginPage: React.FC = () => {
               </div>
 
               {/* Remember Session Option */}
-              <div className="flex items-center justify-between text-xs pt-1">
-                <label className="flex items-center gap-2 text-[#55635a] cursor-pointer hover:text-[#111814] transition select-none">
+              <div className="flex items-center justify-between text-[14px]">
+                <label className="flex min-h-[44px] items-center gap-2 text-[#55635a] cursor-pointer hover:text-[#111814] transition select-none">
                   <input
                     type="checkbox"
                     checked={rememberSession}
                     onChange={(e) => setRememberSession(e.target.checked)}
-                    className="rounded border-[#d6e0d8] text-orange-500 focus:ring-orange-500 cursor-pointer w-4 h-4"
+                    className="rounded border-[#d6e0d8] text-orange-500 focus:ring-orange-500 cursor-pointer w-[18px] h-[18px] accent-orange-700"
                   />
                   <span className="font-medium">Remember this device</span>
                 </label>
@@ -283,7 +288,7 @@ export const LoginPage: React.FC = () => {
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full h-11 mt-2 flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-orange-500 via-orange-600 to-amber-600 hover:from-orange-600 hover:to-amber-700 active:scale-[0.99] text-white text-xs sm:text-sm font-bold shadow-md shadow-orange-500/25 transition disabled:opacity-50 cursor-pointer"
+                className="w-full h-[48px] mt-2 flex items-center justify-center gap-2 rounded-xl bg-orange-700 hover:bg-orange-800 active:scale-[0.99] text-white text-[16px] font-bold shadow-md shadow-orange-500/25 transition disabled:opacity-50 cursor-pointer"
               >
                 {loading ? (
                   <>
@@ -301,9 +306,9 @@ export const LoginPage: React.FC = () => {
           </div>
 
           {/* Secure Environment Note */}
-          <div className="flex items-center justify-center gap-2 text-xs text-[#8fa094]">
+          <div className="hidden lg:flex items-center justify-center gap-2 text-xs text-[#55635a]">
             <Lock className="w-3.5 h-3.5" />
-            <span>Secured with end-to-end encryption &bull; GrowthPilot Platform</span>
+            <span>GrowthPilot &bull; Secure sign-in</span>
           </div>
         </div>
       </div>
