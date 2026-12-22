@@ -1,6 +1,6 @@
 import { testInstagram } from './connection.js';
 import { findTrycorane, lookupErrors, lookupInput } from './discovery.js';
-import { credentials, deliveryKeys, isOwner, savedKeys, saveKeys } from './instagram.js';
+import { credentials, deliveryKeys, isOwner, savedAccount, rememberCheck, saveKeys } from './instagram.js';
 import { CryptoVault } from '../../services/crypto-vault.js';
 import { Router, Request, Response, RequestHandler } from 'express';
 import { randomUUID } from 'node:crypto';
@@ -81,16 +81,19 @@ reels.route('/instagram')
     next();
   })
   .get(wrap(async(req,res)=>{
-    const stored=await savedKeys(req.user!.organizationId);
-    res.json({accountId:stored?.accountId ?? null,dryRun:!live(),available:CryptoVault.isConfigured()});
+    const stored=await savedAccount(req.user!.organizationId);
+    res.json({accountId:stored?.keys.accountId ?? null,lastCheck:stored?.lastCheck ?? null,dryRun:!live(),available:CryptoVault.isConfigured()});
   }))
   .post(wrap(async(req,res)=>{
     if(req.body?.test===true){
       if(!z.object({test:z.literal(true)}).strict().safeParse(req.body).success)
         return res.status(400).json({error:'Use the saved credential only.'});
-      const keys=await savedKeys(req.user!.organizationId);
-      if(!keys) return res.status(409).json({error:'Save a token before testing.'});
-      return res.json(await testInstagram(keys));
+      const stored=await savedAccount(req.user!.organizationId);
+      if(!stored) return res.status(409).json({error:'Save a token before testing.'});
+      const result=await testInstagram(stored.keys);
+      if(!await rememberCheck(req.user!.organizationId,stored.updatedAt,result))
+        return res.status(409).json({error:'Settings changed. Refresh and test again.'});
+      return res.json(result);
     }
     if(live()) return res.status(409).json({error:'Switch to dry run before changing credentials.'});
     if(req.body?.lookup===true){

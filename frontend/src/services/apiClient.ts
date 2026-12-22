@@ -200,7 +200,7 @@ class ApiClient {
   }
 
   reelInstagram(input?: {accountId:string; token:string}) {
-    return this.request<{accountId:string|null; dryRun:boolean; available:boolean}>('/social/reels/instagram',
+    return this.request<{accountId:string|null; dryRun:boolean; available:boolean; lastCheck?:Awaited<ReturnType<ApiClient["testInstagram"]>>|null}>('/social/reels/instagram',
       input ? {method:'POST', body:JSON.stringify(input)} : {}, false, 'raw');
   }
 

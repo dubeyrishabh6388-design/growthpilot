@@ -94,6 +94,7 @@ const GOOGLE_SERVICES: GoogleServiceMeta[] = [
 
 export const SettingsPage: React.FC = () => {
   const { user } = useAuth();
+  const [instagramConnected,setInstagramConnected] = useState(false);
   const [integrations, setIntegrations] = useState<IntegrationRecord[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [syncingId, setSyncingId] = useState<string | null>(null);
@@ -322,7 +323,7 @@ export const SettingsPage: React.FC = () => {
         </button>
       </div>
 
-      {isAdmin && <InstagramSettings />}
+      {isAdmin && <InstagramSettings onConnected={setInstagramConnected} />}
 
       {/* 2. Executive Workspace Card & Security Strip */}
       <div className="bg-[#edf2ee] dark:bg-[#1a231e] border border-[#dce5dc] dark:border-[#26332a] rounded-xl sm:rounded-2xl p-3.5 sm:p-5 shadow-xs">
@@ -363,7 +364,7 @@ export const SettingsPage: React.FC = () => {
               Connected APIs
             </span>
             <div className="text-base sm:text-xl font-black text-emerald-700 dark:text-emerald-400 mt-0.5">
-              {connectedCount} <span className="text-[10px] text-[#55635a] dark:text-[#8fa094] font-normal">Active</span>
+              {connectedCount + Number(instagramConnected)} <span className="text-[10px] text-[#55635a] dark:text-[#8fa094] font-normal">Active</span>
             </div>
           </div>
 
@@ -387,13 +388,13 @@ export const SettingsPage: React.FC = () => {
 
           <div className="bg-white dark:bg-[#151d19] p-2.5 sm:p-3 rounded-xl border border-[#dce5dc] dark:border-[#26332a] shadow-xs">
             <span className="text-[10px] text-[#55635a] dark:text-[#8fa094] font-bold block uppercase tracking-wider">
-              Token Status
+              Other connector tokens
             </span>
             <div className="text-base sm:text-xl font-black text-[#111814] dark:text-white mt-0.5">
               {expiredCount > 0 ? (
                 <span className="text-rose-600 text-sm font-bold">{expiredCount} Expired</span>
               ) : (
-                <span className="text-emerald-600 dark:text-emerald-400 text-sm font-bold">All Healthy</span>
+                <span className="text-emerald-600 dark:text-emerald-400 text-sm font-bold">{connectedCount?'No expiry reported':'None active'}</span>
               )}
             </div>
           </div>

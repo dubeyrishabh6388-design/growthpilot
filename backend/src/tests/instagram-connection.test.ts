@@ -55,8 +55,18 @@ test('Owner only, saved credentials only, GET only and no publish calls',async t
   t.after(()=>{server.close();prisma.membership.findFirst=member;prisma.socialAccount.findUnique=find});
   Object.assign(prisma.membership,{findFirst:async()=>({role:'ORG_ADMIN'})});
   let saved=false;
+  let capabilities:unknown={};
+  const updatedAt=new Date();
+  const update=prisma.socialAccount.updateMany;
+  t.after(()=>{prisma.socialAccount.updateMany=update});
+  Object.assign(prisma.socialAccount,{updateMany:async({where,data}:any)=>{
+    assert.equal(where.organizationId,'test');
+    assert.equal(where.updatedAt,updatedAt);
+    capabilities=data.capabilities;
+    return {count:1};
+  }});
   const {encrypted,...params}=CryptoVault.encrypt(JSON.stringify({organizationId:'test',keys}));
-  Object.assign(prisma.socialAccount,{findUnique:async()=>saved?{credentials:{encryptedAccessToken:encrypted,...params}}:null});
+  Object.assign(prisma.socialAccount,{findUnique:async()=>saved?{updatedAt,capabilities,credentials:{encryptedAccessToken:encrypted,...params}}:null});
   const local=globalThis.fetch;
   const replies=[account,granted,quota];
   const graph=t.mock.method(globalThis,'fetch',async()=>Response.json(replies.shift()));
@@ -74,6 +84,12 @@ test('Owner only, saved credentials only, GET only and no publish calls',async t
   assert.equal(body.permission,'granted');
   assert.equal(body.account,'connected');
   assert.ok(!JSON.stringify(body).includes(keys.token));
+  const state=await local('http://127.0.0.1:'+(server.address() as any).port+'/reels/instagram',{
+    headers:{Authorization:'Bearer '+signAccessToken({userId:'owner',organizationId:'test',role:'ORG_ADMIN',name:'',email:''})}});
+  const settings=await state.json();
+  assert.deepEqual(settings.lastCheck,body);
+  assert.equal(settings.accountId,keys.accountId);
+  assert.ok(!JSON.stringify(settings).includes(keys.token));
   assert.equal(graph.mock.callCount(),3);
   for(const call of graph.mock.calls){
     const [url,init]=call.arguments as unknown as [string,RequestInit];
