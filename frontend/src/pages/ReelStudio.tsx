@@ -1,6 +1,7 @@
 // BR-010, FR-SOC-01, FR-APPR-01, RULE-01/04/05
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, type Reel } from '../services/apiClient';
+import { Link } from 'react-router-dom';
 import './ReelStudio.css';
 
 const offset = 330 * 60000;
@@ -38,7 +39,7 @@ function Preview({ reel, canApprove, canEdit, busy, change }: {
   function failed() { setSeen(false); setError('Media preview unavailable.'); }
   return <article>
     <div className="rs-review">
-      <div className="rs-media">
+      <div className="rs-media" data-kind={reel.kind}>
         {url ? reel.kind === 'VIDEO'
           ? <video controls playsInline src={url} onEnded={() => setSeen(true)} onError={failed} />
           : <img src={url} alt="Instagram post preview" onLoad={() => setSeen(true)} onError={failed} />
@@ -75,10 +76,16 @@ function Preview({ reel, canApprove, canEdit, busy, change }: {
 
 export function ReelStudio({calendar}: {calendar: boolean}) {
   const [data, setData] = useState<Awaited<ReturnType<typeof api.listReels>>>();
-  const [selected, select] = useState('');
+  const [error, setError] = useState('');
+  const [review,setReview] = useState(false);
+  const panels = useRef<HTMLDivElement>(null);
+  const alert = useRef<HTMLParagraphElement>(null);
+  useEffect(()=>{
+    if(error) alert.current?.scrollIntoView({block:'nearest'});
+  },[error]);
+  const [selected, select] = useState(() => window.matchMedia('(max-width: 767px)').matches ? '-' : '');
   const [template, setTemplate] = useState(true);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
   const [loadError, setLoadError] = useState('');
   const [forbidden, setForbidden] = useState(false);
   const seq = useRef(0);
@@ -112,15 +119,15 @@ export function ReelStudio({calendar}: {calendar: boolean}) {
     if (!data || forbidden || !records.length) return null;
     return <section className="space-y-3 rounded-xl border border-[#dce5dc] dark:border-[#26332a] p-4">
       <h3 className="font-semibold">Instagram · @trycorane</h3>
-      {records.map(r => <div key={r.id} className="flex flex-wrap gap-3 text-sm">
+      {records.map(r => <div key={r.id} className="flex flex-col sm:flex-row gap-2 text-sm border-b pb-3">
         <time dateTime={r.scheduledAt}>{istDisplay(r.scheduledAt)}</time>
-        <span className="min-w-0 flex-1 truncate">{r.caption}</span>
+        <span className="min-w-0 break-words sm:flex-1 sm:truncate">{r.caption}</span>
         <b>{r.status.replace('_',' ')} {r.dryRun && '· DRY RUN'}</b>
       </div>)}
-      <p className="text-xs">Open Reel Studio to review or change the schedule.</p>
+      <Link className="inline-flex items-center min-h-[44px] underline" to="/social?tab=studio">Open Reel Studio</Link>
     </section>;
   }
-  return <section className="rs">
+  return <section className="rs" data-panel={review?"review":"create"}>
     <div className="flex flex-wrap items-center gap-3 justify-between">
       <strong>GrowthPilot</strong>
       <span className="rs-label">TRYCORANE / INSTAGRAM</span>
@@ -128,14 +135,18 @@ export function ReelStudio({calendar}: {calendar: boolean}) {
     </div>
     <div className="flex flex-wrap items-center gap-4 justify-between">
       <h2>{calendar ? 'Instagram calendar' : 'Reel Studio'}<span>.</span></h2>
-      <div className="flex flex-wrap items-center gap-4">
+      <div className="rs-counts flex flex-wrap items-center gap-4">
         <span>Queued <b>{items.filter(r => r.status === 'QUEUED').length}</b></span>
         <span>Simulated <b>{items.filter(r => r.status === 'SIMULATED').length}</b></span>
         <button disabled={busy} onClick={reload}>Refresh</button>
       </div>
     </div>
     {data?.dryRun && <p>Dry run is on. Approved posts are simulated at the scheduled time.</p>}
-    {(error || loadError) && <p role="alert">{error || loadError}</p>}
+    {(error || loadError) && <p ref={alert} role="alert">{error || loadError}</p>}
+    {data?.canCreate && <div className="rs-switch" ref={panels}>
+      <button aria-pressed={!review} type="button" onClick={()=>{setReview(false);panels.current?.closest('.rs')?.querySelector('video')?.pause()}}>Create</button>
+      <button aria-pressed={review} type="button" onClick={()=>{if(selected==='-') select(''); setReview(true)}}>Review ({records.length})</button>
+    </div>}
     <div className={calendar || !data?.canCreate ? '' : 'rs-grid'}>
       {!calendar && data?.canCreate && <form onSubmit={e => {
         e.preventDefault();
@@ -151,13 +162,15 @@ export function ReelStudio({calendar}: {calendar: boolean}) {
             if (!(video && !template) && !['image/jpeg','image/png'].includes(file.type)) throw Error('Choose a supported media format.');
             if (file.size > (video ? 64 : 10) * 1024 * 1024) throw Error('File exceeds the upload limit.');
           }
-          await api.createReel(body);
+          const draft = await api.createReel(body);
           form.reset();
-          select('');
+          select(draft.id);
+          setReview(true);
+          requestAnimationFrame(()=>panels.current?.scrollIntoView({block:'start'}));
         });
       }}>
         <h3>01 / CREATE</h3>
-        <div className="flex gap-2 flex-wrap">
+        <div className="rs-modes flex gap-2 flex-wrap">
           <button type="button" aria-pressed={template} onClick={() => setTemplate(true)}>12s template</button>
           <button type="button" aria-pressed={!template} onClick={() => setTemplate(false)}>Import media</button>
         </div>
@@ -182,7 +195,7 @@ export function ReelStudio({calendar}: {calendar: boolean}) {
           const open = selected ? selected === r.id : !calendar && index === 0;
           return <div key={r.id}>
             <button className="rs-row" aria-expanded={open} onClick={() => select(open ? '-' : r.id)}>
-              <span className="min-w-0 truncate">{istDisplay(r.scheduledAt)}<br/>{r.caption}</span>
+              <span className="min-w-0"><time dateTime={r.scheduledAt}>{istDisplay(r.scheduledAt)}</time><span className="block truncate">{r.caption}</span></span>
               <span className="shrink-0 text-right"><b>{r.status.replace('_',' ')}</b><br/>{r.dryRun ? 'DRY RUN' : 'LIVE'}</span>
             </button>
             {open && <Preview key={r.id + ':' + r.revision + r.status} reel={r}

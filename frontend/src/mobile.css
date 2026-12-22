@@ -1,0 +1,89 @@
+/* BR-002 / BR-010: keep phone controls inside the usable viewport. */
+@media (max-width:1023px) {
+  .gp-shell {
+    padding-inline:env(safe-area-inset-left) env(safe-area-inset-right);
+    padding-top:env(safe-area-inset-top);
+  }
+  .gp-shell > div.h-\[100dvh\] { height:100%; }
+  .gp-shell main { scroll-padding-block:16px; min-width:0; }
+  .gp-shell main > div { overflow-wrap:anywhere; }
+  .gp-shell main :is(.grid,.flex)>:where(div,section,article,form,label) { min-width:0; }
+  .gp-shell :is(button,select,input:not([type=checkbox],[type=radio],[type=range],[type=hidden]),.gp-drawer nav a) { min-height:44px; }
+  .gp-shell :is(input:not([type=checkbox],[type=radio]),select,textarea) {
+    font-size:16px; line-height:1.4; min-width:0; max-width:100%;
+  }
+  .gp-shell :is(input,textarea,select,button,a):focus-visible { outline:2px solid #ea580c; outline-offset:2px; }
+  .gp-shell header button,.gp-drawer button { min-width:44px; }
+  .gp-shell header { min-height:54px; }
+  .gp-shell header > div:last-child { gap:0; }
+  .gp-shell header .gp-notifications {
+    position:fixed; top:100%; right:0; width:min(370px,100%);
+    max-height:calc(100dvh - 145px); overflow-y:auto;
+  }
+  .gp-shell header {backdrop-filter:blur(12px)}
+  .gp-drawer { padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom) env(safe-area-inset-left); }
+  .gp-drawer nav a { font-size:14px; }
+  .gp-bottom { box-shadow:0 -3px 15px #00000008; }
+  .gp-shell [data-chat-window] {padding-bottom:env(safe-area-inset-bottom)}
+  .gp-shell main :where(.overflow-x-auto) { overscroll-behavior-inline:contain; }
+  .gp-shell main :where(.overflow-x-auto) table { overflow-wrap:normal; }
+  .gp-shell main :where(.overflow-x-auto) th { white-space:nowrap; }
+  .gp-shell main :where(.fixed.inset-0) { overflow-y:auto; padding-block:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-bottom)); }
+  .gp-shell main .fixed.inset-0.items-center > div:not(.absolute) { max-height:calc(100dvh - 48px); overflow-y:auto; }
+  .gp-shell main :where(.text-xs,.text-sm) {font-size:13px;line-height:1.45}
+  .gp-shell main :is(h1,h2,h3) {overflow-wrap:break-word;}
+  .gp-social > div:first-child { gap:10px; padding-bottom:0; border:0 }
+  .gp-social > div:first-child:has(+.rs) h1 { display:none }
+  .gp-social > div:first-child:has(+.rs) {gap:0}
+  .gp-social > .rs {margin-top:12px}
+  .gp-settings > div:first-child {flex-direction:row;align-items:center;gap:6px}
+  .gp-settings > div:first-child button {padding:0; width:44px;align-self:center}
+  .gp-settings > div:first-child button span {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .gp-settings > div:first-child button svg {width:18px;height:18px}
+  .gp-settings-tabs {flex-wrap:wrap;border-radius:16px}
+  .gp-settings-tabs button {flex:1 1 auto;justify-content:center;padding-inline:8px}
+  #instagram { padding:16px; font-size:14px }
+  #instagram h2 {font-size:16px}
+  #instagram p {font-size:13px;line-height:1.5}
+  #instagram input {min-height:48px;}
+  #instagram form button {font-size:14px}
+  #instagram > div:first-child {gap:8px}
+  #instagram > div:first-child span {white-space:nowrap}
+}
+@media(max-width:639px) {
+  .gp-shell main > div {padding-inline:14px}
+  .gp-shell main > .gp-social {padding-inline:10px}
+  .gp-shell main .text-xs {font-size:12px;line-height:1.45}
+  .gp-shell main button.text-xs {font-size:13px}
+  .gp-shell main .overflow-x-auto:has(>button) {border-radius:14px}
+  .gp-shell main .overflow-x-auto:has(>button) button {padding-inline:12px}
+}
+@media(max-height:480px) and (max-width:1023px) {
+  .gp-shell main:focus-within:has(input:focus,textarea:focus) ~ .gp-bottom {display:none}
+  .gp-drawer > div:last-child {padding-block:4px}
+  .gp-drawer > div:last-child > div:last-child {display:none}
+}
+
+@media (max-width:639px) {
+  .gp-shell main .gp-content-tabs { flex-wrap:wrap; gap:4px; border-radius:16px }
+  .gp-shell main .gp-content-tabs button {flex:1 1 auto;justify-content:center}
+  .gp-shell main .gp-competitor-tabs {scrollbar-width:thin;scroll-snap-type:x proximity}
+  .gp-shell main .gp-competitor-tabs button {scroll-snap-align:start}
+  .gp-shell main .gp-audit table, .gp-audit tbody, .gp-audit tr {display:block;width:100%;min-width:0}
+  .gp-audit thead {position:absolute;clip-path:inset(100%);width:1px;height:1px;overflow:hidden}
+  .gp-audit tr {padding:12px}
+  .gp-audit td {display:block;padding:5px 0;overflow-wrap:anywhere}
+  .gp-audit td[data-label] {display:grid;grid-template-columns:82px minmax(0,1fr);gap:6px}
+  .gp-audit td:nth-child(2) {grid-template-columns:82px minmax(0,1fr)}
+  .gp-audit td:nth-child(2) div {grid-column:2}
+  .gp-audit td[data-label]::before {content:attr(data-label);font:600 12px/1.5 system-ui;color:#64746a}
+  .dark .gp-audit td[data-label]::before {color:#a1b5a9}
+  .gp-audit td span {justify-self:start}
+}
+@media(max-width:1023px) {
+  .dark .gp-shell .rs :is(input:not([type=checkbox]):not([type=radio]),textarea) {
+    background:#111216 !important; border-color:#494c59 !important; color:#f8f5ed !important;
+  }
+  .dark .gp-shell :is(.rs,#instagram) :is(input,textarea)::placeholder {color:#a8acb9 !important}
+  .gp-shell .rs button:focus-visible {outline-color:#99e1b5}
+}

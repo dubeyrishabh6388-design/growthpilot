@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { BrowserRouter, Routes, Route, Navigate, Outlet } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, Outlet, useLocation } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { ThemeProvider } from './context/ThemeContext';
 import { Sidebar } from './components/Sidebar';
@@ -28,6 +28,13 @@ const ProtectedLayout: React.FC = () => {
   const { user, loading } = useAuth();
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
 
+  const [chatOpen,setChatOpen] = useState(false);
+  const {pathname,search} = useLocation();
+  const content = React.useRef<HTMLElement>(null);
+  React.useLayoutEffect(() => {
+    content.current?.scrollTo(0,0);
+    setIsDrawerOpen(false);
+  },[pathname,search]);
   if (loading) {
     return (
       <div className="flex h-[100dvh] w-screen items-center justify-center bg-[#f8faf8] dark:bg-[#0c100f] text-[#111814] dark:text-[#f2f6f3]">
@@ -44,7 +51,7 @@ const ProtectedLayout: React.FC = () => {
   }
 
   return (
-    <div className="flex h-[100dvh] bg-[#f8faf8] dark:bg-[#0c100f] overflow-hidden text-[#111814] dark:text-[#f2f6f3] font-sans antialiased">
+    <div className="gp-shell flex h-[100dvh] bg-[#f8faf8] dark:bg-[#0c100f] overflow-hidden text-[#111814] dark:text-[#f2f6f3] font-sans antialiased">
       {/* Desktop Sidebar (hidden on mobile) */}
       <Sidebar />
 
@@ -53,10 +60,10 @@ const ProtectedLayout: React.FC = () => {
 
       {/* Main App Container */}
       <div className="flex-1 flex flex-col min-w-0 h-[100dvh] overflow-hidden bg-[#f8faf8] dark:bg-[#0c100f] relative">
-        <Header onOpenDrawer={() => setIsDrawerOpen(true)} />
+        <Header onChat={() => setChatOpen(true)} onOpenDrawer={() => setIsDrawerOpen(true)} />
 
         {/* Dynamic Viewport Scroll Container with bottom padding for mobile bar */}
-        <main className="flex-1 overflow-y-auto overflow-x-hidden min-h-0 bg-[#f8faf8] dark:bg-[#0c100f] pb-20 md:pb-6 overscroll-contain transition-colors duration-200">
+        <main ref={content} className="flex-1 overflow-y-auto overflow-x-hidden min-h-0 bg-[#f8faf8] dark:bg-[#0c100f] pb-6 overscroll-contain transition-colors duration-200">
           <Outlet />
         </main>
 
@@ -68,7 +75,7 @@ const ProtectedLayout: React.FC = () => {
       </div>
 
       {/* Floating AI Chatbot with Mobile Responsive Sheet Mode */}
-      <FloatingChatbot />
+      <FloatingChatbot isOpen={chatOpen} setIsOpen={setChatOpen} />
     </div>
   );
 };

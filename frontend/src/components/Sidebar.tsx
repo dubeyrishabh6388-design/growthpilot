@@ -60,7 +60,7 @@ const NAV_ITEMS: NavSection[] = [
 
 export const Sidebar: React.FC = () => {
   return (
-    <aside className="hidden md:flex w-68 border-r border-[#dce5dc] dark:border-[#26332a] bg-[#edf2ee] dark:bg-[#121915] flex-col justify-between shrink-0 h-[100dvh] sticky top-0 overflow-y-auto transition-colors duration-200">
+    <aside className="hidden lg:flex w-68 border-r border-[#dce5dc] dark:border-[#26332a] bg-[#edf2ee] dark:bg-[#121915] flex-col justify-between shrink-0 h-[100dvh] sticky top-0 overflow-y-auto transition-colors duration-200">
       <div>
         <div className="h-16 flex items-center px-6 border-b border-[#dce5dc] dark:border-[#26332a] gap-3 bg-[#edf2ee] dark:bg-[#121915]">
           <div className="w-9 h-9 rounded-xl bg-orange-500 flex items-center justify-center font-black text-white text-base shadow-md shadow-orange-500/20">

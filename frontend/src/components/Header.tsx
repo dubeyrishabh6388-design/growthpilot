@@ -2,7 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import {
-  Bell,
+  Bell, Bot,
   LogOut,
   Building2,
   Sun,
@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 
 interface HeaderProps {
+  onChat: () => void;
   onOpenDrawer?: () => void;
 }
 
@@ -65,7 +66,7 @@ const INITIAL_NOTIFICATIONS: NotificationItem[] = [
   },
 ];
 
-export const Header: React.FC<HeaderProps> = ({ onOpenDrawer }) => {
+export const Header: React.FC<HeaderProps> = ({ onOpenDrawer, onChat }) => {
   const { user, logout } = useAuth();
   const { toggleTheme, isDark } = useTheme();
 
@@ -131,14 +132,14 @@ export const Header: React.FC<HeaderProps> = ({ onOpenDrawer }) => {
           <button
             onClick={onOpenDrawer}
             aria-label="Open navigation menu"
-            className="md:hidden p-2 -ml-1 rounded-xl text-[#55635a] dark:text-[#8fa094] hover:text-[#111814] dark:hover:text-white hover:bg-[#edf2ee] dark:hover:bg-[#1a231e] active:scale-95 transition-all flex items-center justify-center shrink-0 cursor-pointer"
+            className="lg:hidden p-2 -ml-1 rounded-xl text-[#55635a] dark:text-[#8fa094] hover:text-[#111814] dark:hover:text-white hover:bg-[#edf2ee] dark:hover:bg-[#1a231e] active:scale-95 transition-all flex items-center justify-center shrink-0 cursor-pointer"
           >
             <Menu className="w-5 h-5 text-[#111814] dark:text-white" />
           </button>
         )}
 
         {/* Mobile Brand Mark */}
-        <div className="md:hidden w-7 h-7 rounded-lg bg-orange-500 flex items-center justify-center font-black text-white text-xs shadow-sm shrink-0">
+        <div className="lg:hidden w-7 h-7 rounded-lg bg-orange-500 flex items-center justify-center font-black text-white text-xs shadow-sm shrink-0">
           GP
         </div>
 
@@ -151,6 +152,9 @@ export const Header: React.FC<HeaderProps> = ({ onOpenDrawer }) => {
 
       {/* Right Controls */}
       <div className="flex items-center gap-1 sm:gap-3 shrink-0">
+        <button onClick={onChat} aria-label="Open AI Assistant" className="lg:hidden flex items-center justify-center rounded-xl text-orange-700 dark:text-orange-400">
+          <Bot size={21} />
+        </button>
         {/* Dark / Light Mode Toggle Button */}
         <button
           onClick={toggleTheme}
@@ -187,7 +191,7 @@ export const Header: React.FC<HeaderProps> = ({ onOpenDrawer }) => {
 
           {/* Dropdown Panel */}
           {notificationsOpen && (
-            <div className="absolute right-0 top-full mt-2 w-80 sm:w-96 rounded-2xl bg-white dark:bg-[#151d19] border border-[#dce5dc] dark:border-[#26332a] shadow-xl z-50 overflow-hidden animate-in fade-in slide-in-from-top-2 duration-150">
+            <div className="gp-notifications absolute right-0 top-full mt-2 w-80 sm:w-96 rounded-2xl bg-white dark:bg-[#151d19] border border-[#dce5dc] dark:border-[#26332a] shadow-xl z-50 overflow-hidden animate-in fade-in slide-in-from-top-2 duration-150">
               {/* Header */}
               <div className="p-3.5 sm:p-4 border-b border-[#edf2ee] dark:border-[#26332a] flex items-center justify-between bg-[#f8faf8] dark:bg-[#1a231e]">
                 <div className="flex items-center gap-2">
@@ -290,7 +294,7 @@ export const Header: React.FC<HeaderProps> = ({ onOpenDrawer }) => {
         </div>
 
         {/* User Pill & Logout */}
-        <div className="flex items-center gap-2 sm:gap-3 pl-2 sm:pl-3 border-l border-[#dce5dc] dark:border-[#26332a]">
+        <div className="hidden lg:flex items-center gap-2 sm:gap-3 pl-2 sm:pl-3 border-l border-[#dce5dc] dark:border-[#26332a]">
           <div className="flex items-center gap-2">
             <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-gradient-to-tr from-orange-500 to-amber-500 flex items-center justify-center text-xs font-bold text-white shadow-sm shrink-0">
               {user?.name ? user.name.slice(0, 2).toUpperCase() : 'GP'}

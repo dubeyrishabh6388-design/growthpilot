@@ -22,8 +22,8 @@ interface Message {
   quickSuggestions?: string[];
 }
 
-export const FloatingChatbot: React.FC = () => {
-  const [isOpen, setIsOpen] = useState(false);
+export const FloatingChatbot: React.FC<{isOpen:boolean; setIsOpen:(value:boolean)=>void}> = ({isOpen,setIsOpen}) => {
+
   const [isMaximized, setIsMaximized] = useState(false);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
@@ -165,7 +165,7 @@ export const FloatingChatbot: React.FC = () => {
     <>
       {/* Floating Trigger Button (When chat is closed) */}
       {!isOpen && (
-        <div className="fixed bottom-20 right-4 md:bottom-6 md:right-6 z-40 md:z-50">
+        <div className="hidden lg:block fixed bottom-6 right-6 z-50">
           <button
             onClick={() => {
               setIsOpen(true);

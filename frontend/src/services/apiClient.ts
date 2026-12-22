@@ -200,7 +200,7 @@ class ApiClient {
   }
 
   createReel(body: FormData) {
-    return this.request('/social/reels', { method: 'POST', body }, false, 'raw');
+    return this.request<{id:string}>('/social/reels', { method: 'POST', body }, false, 'raw');
   }
 
   changeReel({id, revision}: Reel, action: 'approve' | 'cancel' | 'reschedule', scheduledAt?: string) {

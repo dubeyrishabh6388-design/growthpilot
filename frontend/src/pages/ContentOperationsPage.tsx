@@ -471,7 +471,7 @@ export const ContentOperationsPage: React.FC = () => {
 
         {/* Global Action Bar */}
         <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-3">
-          <div className="flex rounded-full bg-[#edf2ee] dark:bg-[#1a231e] border border-[#dce5dc] dark:border-[#26332a] p-1.5 text-xs font-semibold shadow-xs overflow-x-auto no-scrollbar max-w-full">
+          <div className="gp-content-tabs flex rounded-full bg-[#edf2ee] dark:bg-[#1a231e] border border-[#dce5dc] dark:border-[#26332a] p-1.5 text-xs font-semibold shadow-xs overflow-x-auto no-scrollbar max-w-full">
             <button
               onClick={() => setActiveTab('library')}
               className={`px-3 sm:px-3.5 py-1.5 rounded-full transition-all whitespace-nowrap shrink-0 active:scale-95 ${
@@ -968,7 +968,7 @@ export const ContentOperationsPage: React.FC = () => {
               {/* Right Side Panel: SEO Metadata, History, Collaboration, AI (4 cols) */}
               <div className="lg:col-span-4 space-y-4">
                 {/* Panel Tab Bar */}
-                <div className="grid grid-cols-5 gap-1 p-1 bg-[#edf2ee] border border-[#dce5dc] rounded-2xl text-xs font-medium">
+                <div className="grid grid-cols-2 sm:grid-cols-5 gap-1 p-1 bg-[#edf2ee] border border-[#dce5dc] rounded-2xl text-xs font-medium">
                   <button
                     onClick={() => setActiveSidePanel('metadata')}
                     className={`py-1.5 rounded-xl text-center transition-all ${

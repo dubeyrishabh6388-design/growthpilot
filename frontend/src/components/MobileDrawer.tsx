@@ -85,7 +85,7 @@ export const MobileDrawer: React.FC<MobileDrawerProps> = ({ isOpen, onClose }) =
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 md:hidden flex">
+    <div className="fixed inset-0 z-50 lg:hidden flex">
       {/* Backdrop */}
       <div
         onClick={onClose}
@@ -95,7 +95,7 @@ export const MobileDrawer: React.FC<MobileDrawerProps> = ({ isOpen, onClose }) =
 
       {/* Drawer Sheet */}
       <aside
-        className="relative w-[85vw] max-w-[320px] bg-[#edf2ee] dark:bg-[#121915] border-r border-[#dce5dc] dark:border-[#26332a] flex flex-col justify-between h-[100dvh] shadow-2xl z-10 transform transition-transform duration-300 ease-out animate-slideInLeft"
+        className="gp-drawer relative w-[92vw] max-w-[320px] bg-[#edf2ee] dark:bg-[#121915] border-r border-[#dce5dc] dark:border-[#26332a] flex flex-col justify-between h-[100dvh] shadow-2xl z-10 transform transition-transform duration-300 ease-out animate-slideInLeft"
         role="dialog"
         aria-modal="true"
         aria-label="Navigation Menu"
@@ -139,7 +139,7 @@ export const MobileDrawer: React.FC<MobileDrawerProps> = ({ isOpen, onClose }) =
         </div>
 
         {/* Navigation List */}
-        <nav className="flex-1 overflow-y-auto px-4 py-3 space-y-5 overscroll-contain">
+        <nav className="flex-1 min-h-0 overflow-y-auto px-4 py-3 space-y-5 overscroll-contain">
           {NAV_ITEMS.map((section) => (
             <div key={section.category}>
               <div className="px-3 text-xs font-bold uppercase tracking-wider text-[#55635a] dark:text-[#8fa094] mb-1.5">
@@ -194,7 +194,7 @@ export const MobileDrawer: React.FC<MobileDrawerProps> = ({ isOpen, onClose }) =
                 onClose();
                 logout();
               }}
-              title="Sign out"
+              aria-label="Sign out" title="Sign out"
               className="p-2 rounded-xl text-[#55635a] dark:text-[#8fa094] hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30 active:scale-95 transition-all shrink-0"
             >
               <LogOut className="w-4 h-4" />

@@ -295,7 +295,7 @@ export const SettingsPage: React.FC = () => {
   const expiredCount = integrations.filter((i) => i.status === 'EXPIRED').length;
 
   return (
-    <div className="p-3.5 sm:p-6 lg:p-8 space-y-4 sm:space-y-6 bg-[#f8faf8] dark:bg-[#0c100f] text-[#111814] dark:text-[#f2f6f3] transition-colors duration-200">
+    <div className="gp-settings p-3.5 sm:p-6 lg:p-8 space-y-4 sm:space-y-6 bg-[#f8faf8] dark:bg-[#0c100f] text-[#111814] dark:text-[#f2f6f3] transition-colors duration-200">
       {/* 1. Page Header with Refresh Action */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3.5 sm:pb-6 border-b border-[#dce5dc] dark:border-[#26332a]">
         <div className="flex items-center gap-2.5">
@@ -306,7 +306,7 @@ export const SettingsPage: React.FC = () => {
             <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[#111814] dark:text-[#f2f6f3] leading-tight">
               Settings & Integrations
             </h1>
-            <p className="text-xs sm:text-sm text-[#55635a] dark:text-[#8fa094] mt-1">
+            <p className="hidden lg:block text-xs sm:text-sm text-[#55635a] dark:text-[#8fa094] mt-1">
               Encrypted API credential vaults, OAuth connectors, and automated sync schedules.
             </p>
           </div>
@@ -436,7 +436,7 @@ export const SettingsPage: React.FC = () => {
       )}
 
       {/* 3. Section Segmented Tabs (Clean Swipeable Mobile Bar) */}
-      <div className="flex items-center gap-1.5 p-1 bg-[#edf2ee] dark:bg-[#1a231e] border border-[#dce5dc] dark:border-[#26332a] rounded-full text-xs font-semibold overflow-x-auto no-scrollbar shadow-xs">
+      <div className="gp-settings-tabs flex items-center gap-1.5 p-1 bg-[#edf2ee] dark:bg-[#1a231e] border border-[#dce5dc] dark:border-[#26332a] rounded-full text-xs font-semibold overflow-x-auto no-scrollbar shadow-xs">
         <button
           onClick={() => setActiveSection('integrations')}
           className={`flex items-center gap-1.5 px-3.5 sm:px-4 py-1.5 rounded-full transition-all whitespace-nowrap shrink-0 active:scale-95 ${

@@ -31,7 +31,7 @@ export const AuditLogPage: React.FC = () => {
 
       {/* Log Feed */}
       <div className="bg-white border border-[#dce5dc] rounded-xl sm:rounded-2xl overflow-hidden shadow-xs">
-        <div className="overflow-x-auto -mx-4 sm:mx-0 px-4 sm:px-0">
+        <div className="gp-audit overflow-x-auto">
           <table className="w-full text-left text-xs min-w-[560px]">
             <thead className="bg-[#edf2ee] text-[#55635a] border-b border-[#dce5dc] uppercase font-bold text-[11px]">
               <tr>
@@ -45,22 +45,22 @@ export const AuditLogPage: React.FC = () => {
             <tbody className="divide-y divide-[#dce5dc] text-[#111814]">
               {logs.map((log) => (
                 <tr key={log.id} className="hover:bg-slate-50 transition-colors">
-                  <td className="py-4 px-5 text-[#55635a] font-mono text-[11px]">
+                  <td data-label="Time (UTC)" className="py-4 px-5 text-[#55635a] font-mono text-[11px]">
                     {new Date(log.occurredAt).toUTCString()}
                   </td>
-                  <td className="py-4 px-5">
+                  <td data-label="Actor" className="py-4 px-5">
                     <div className="font-bold text-[#111814]">{log.actorName}</div>
                     <div className="text-[11px] text-[#55635a]">{log.actorEmail}</div>
                   </td>
-                  <td className="py-4 px-5 font-mono text-[11px] text-orange-600 font-bold">
+                  <td data-label="Action" className="py-4 px-5 font-mono text-[11px] text-orange-600 font-bold">
                     {log.action}
                   </td>
-                  <td className="py-4 px-5 text-[#2d3731]">
+                  <td data-label="Target" className="py-4 px-5 text-[#2d3731]">
                     <span className="px-2.5 py-0.5 rounded-full bg-[#edf2ee] border border-[#dce5dc] text-[10px] font-mono font-medium">
                       {log.entityType}
                     </span>
                   </td>
-                  <td className="py-4 px-5">
+                  <td data-label="Outcome" className="py-4 px-5">
                     <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
                       {log.outcome}
                     </span>

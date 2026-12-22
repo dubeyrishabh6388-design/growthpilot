@@ -500,7 +500,7 @@ export const CompetitorPage: React.FC = () => {
   return (
     <div className="p-4 sm:p-6 lg:p-8 space-y-4 sm:space-y-6 bg-[#f8faf8] dark:bg-[#0c100f] text-[#111814] dark:text-[#f2f6f3] transition-colors duration-200">
       {/* 1. Header & Context Switcher */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-[#dce5dc] dark:border-[#26332a] pb-4 sm:pb-6">
+      <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4 border-b border-[#dce5dc] dark:border-[#26332a] pb-4 sm:pb-6">
         <div>
           <div className="flex items-center gap-2.5 sm:gap-3">
             <div className="p-2 sm:p-2.5 rounded-2xl bg-orange-500/10 text-orange-600 border border-orange-500/20 shrink-0">
@@ -639,7 +639,7 @@ export const CompetitorPage: React.FC = () => {
       )}
 
       {/* 4. Section Navigation Tabs (Swipeable Horizontal Scroll on Mobile) */}
-      <div className="flex items-center gap-2 sm:gap-4 border-b border-[#dce5dc] dark:border-[#26332a] text-xs sm:text-sm overflow-x-auto no-scrollbar max-w-full pb-0.5">
+      <div className="gp-competitor-tabs flex items-center gap-2 sm:gap-4 border-b border-[#dce5dc] dark:border-[#26332a] text-xs sm:text-sm overflow-x-auto no-scrollbar max-w-full pb-0.5">
         <button
           onClick={() => setActiveTab('overview')}
           className={`pb-2.5 font-bold transition flex items-center gap-1.5 border-b-2 whitespace-nowrap shrink-0 active:scale-95 ${

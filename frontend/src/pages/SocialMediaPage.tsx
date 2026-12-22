@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { ReelStudio } from './ReelStudio';
 import { api } from '../services/apiClient';
 import {
@@ -23,7 +24,15 @@ import {
 type TabType = 'studio' | 'dashboard' | 'accounts' | 'composer' | 'calendar' | 'history' | 'analytics';
 
 export const SocialMediaPage: React.FC = () => {
-  const [activeTab, setActiveTab] = useState<TabType>('dashboard');
+  const [params,setParams] = useSearchParams();
+  const tab = params.get('tab');
+  const activeTab:TabType = tab && ['studio','accounts','composer','calendar','history','analytics'].includes(tab) ? tab as TabType : 'dashboard';
+  function setActiveTab(next:TabType) {
+    const query = new URLSearchParams(params);
+    if(next==='dashboard') query.delete('tab');
+    else query.set('tab',next);
+    setParams(query);
+  }
   const [posts, setPosts] = useState<any[]>([]);
   const [accounts, setAccounts] = useState<any[]>([]);
   const [calendarPosts, setCalendarPosts] = useState<any[]>([]);
@@ -269,21 +278,32 @@ export const SocialMediaPage: React.FC = () => {
   const charsRemaining = activeLimit - activeText.length;
 
   return (
-    <div className="p-4 sm:p-6 lg:p-8 space-y-5 sm:space-y-6 bg-[#f8faf8] dark:bg-[#0c100f] transition-colors duration-200">
+    <div className="gp-social p-4 sm:p-6 lg:p-8 space-y-5 sm:space-y-6 bg-[#f8faf8] dark:bg-[#0c100f] transition-colors duration-200">
       {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-[#dce5dc] dark:border-[#26332a] pb-4 sm:pb-6">
+      <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4 border-b border-[#dce5dc] dark:border-[#26332a] pb-4 sm:pb-6">
         <div>
           <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[#111814] dark:text-[#f2f6f3] flex items-center gap-2.5 sm:gap-3">
             <Share2 className="w-5 h-5 sm:w-6 sm:h-6 text-orange-500 shrink-0" />
             <span>Social Operations & Publishing</span>
           </h1>
-          <p className="text-xs sm:text-sm text-[#55635a] dark:text-[#8fa094] mt-1">
+          <p className="hidden lg:block text-xs sm:text-sm text-[#55635a] dark:text-[#8fa094] mt-1">
             Enterprise multi-channel social management, AES-256-GCM OAuth vault, OCC composer, calendar and analytics.
           </p>
         </div>
 
         {/* Navigation Tabs (Mobile Horizontally Scrollable) */}
-        <div className="flex items-center gap-1 bg-[#edf2ee] dark:bg-[#1a231e] border border-[#dce5dc] dark:border-[#26332a] p-1.5 rounded-full shadow-xs overflow-x-auto no-scrollbar max-w-full">
+        <label className="lg:hidden flex items-center gap-3 font-semibold">Section
+          <select className="flex-1 min-w-0 px-3 rounded-xl bg-white border border-[#dce5dc]" value={activeTab} onChange={e=>setActiveTab(e.target.value as TabType)}>
+            <option value="dashboard">Dashboard</option>
+            <option value="studio">Reel Studio</option>
+            <option value="accounts">Accounts</option>
+            <option value="composer">Composer</option>
+            <option value="calendar">Calendar</option>
+            <option value="history">History</option>
+            <option value="analytics">Analytics</option>
+          </select>
+        </label>
+        <div className="hidden lg:flex items-center gap-1 bg-[#edf2ee] dark:bg-[#1a231e] border border-[#dce5dc] dark:border-[#26332a] p-1.5 rounded-full shadow-xs overflow-x-auto no-scrollbar max-w-full">
           {[
             { id: 'dashboard', label: 'Dashboard', icon: Layers },
             { id: 'studio', label: 'Reel Studio', icon: Sparkles },
@@ -762,7 +782,7 @@ export const SocialMediaPage: React.FC = () => {
               </div>
             ))}
             {calendarPosts.length === 0 && (
-              <p className="text-xs text-[#55635a] py-8 text-center col-span-3">No posts scheduled in the calendar.</p>
+              <p className="text-xs text-[#55635a] py-8 text-center col-span-full">No posts scheduled in the calendar.</p>
             )}
           </div>
         </div>
