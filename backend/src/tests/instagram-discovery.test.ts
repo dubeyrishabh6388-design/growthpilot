@@ -28,7 +28,7 @@ test('Owner lookup uses GET only, follows cursors on the Graph host and returns 
 test('System user fallback, missing match, rejected token and network errors',async t=>{
   assert.ok(!lookupInput.safeParse({lookup:true,token,live:true}).success);
   const paths:string[]=[];
-  const replies=[{data:[]},{data:[target]},{data:[]},{data:[{}]},{error:{code:190,message:token}}];
+  const replies=[{data:[]},{data:[target]},...Array.from({length:6},()=>({data:[]})),{error:{code:190,message:token}}];
   t.mock.method(globalThis,'fetch',async (url:URL)=>{
     paths.push(url.pathname);
     if(!replies.length) throw Error(token);
@@ -64,4 +64,45 @@ test('POST lookup requires owner, returns only matching ID and does not save',as
   assert.equal(response.status,200);
   assert.deepEqual(await response.json(),match);
   assert.equal(graph.mock.callCount(),1);
+});
+
+test('Direct Instagram assignment works when both Page lists are empty',async t=>{
+  const paths:string[]=[];
+  t.mock.method(globalThis,'fetch',async (url:URL,init:RequestInit)=>{
+    paths.push(url.pathname);
+    assert.equal(url.origin,'https://graph.facebook.com');
+    assert.equal(init.method,'GET');
+    assert.equal(init.redirect,'error');
+    assert.ok(!url.href.includes(token));
+    if(url.pathname.endsWith('/assigned_instagram_accounts')) return Response.json({data:[target.instagram_business_account]});
+    if(url.pathname.endsWith('/'+match.accountId)) return Response.json(target.instagram_business_account);
+    return Response.json({data:[]});
+  });
+  assert.deepEqual(await findTrycorane(token),match);
+  assert.equal(paths.length,4);
+});
+test('Business fallback verifies numeric IDs, skips other handles and permission failures',async t=>{
+  const paths:string[]=[];
+  const replies=[
+    {error:{code:200}}, {data:[]}, {data:[{id:'11111',username:'someoneelse'}]},
+    {data:[{id:'../../bad'},{id:'22222'}]}, {data:[{id:match.accountId}]},target.instagram_business_account
+  ];
+  t.mock.method(globalThis,'fetch',async (url:URL)=>{
+    paths.push(url.pathname);
+    return Response.json(replies.shift());
+  });
+  assert.deepEqual(await findTrycorane(token),match);
+  assert.ok(paths[4].endsWith('/22222/instagram_business_accounts'));
+  assert.ok(paths[5].endsWith('/'+match.accountId));
+});
+test('Connected Page fallback handles ID-only responses and rejects wrong profiles',async t=>{
+  let mismatch=true;
+  t.mock.method(globalThis,'fetch',async (url:URL)=>{
+    if(url.pathname.endsWith('/'+match.accountId)) return Response.json(mismatch?{id:match.accountId,username:'unrelated'}:target.instagram_business_account);
+    if(url.searchParams.get('fields')==='connected_instagram_account{id}') return Response.json({data:[{connected_instagram_account:{id:match.accountId}}]});
+    return Response.json({data:[]});
+  });
+  assert.equal(await findTrycorane(token),'other');
+  mismatch=false;
+  assert.deepEqual(await findTrycorane(token),match);
 });

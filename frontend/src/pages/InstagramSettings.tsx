@@ -116,9 +116,10 @@ export function InstagramSettings() {
             <input key={manual?'manual':'auto'} className={input} name="accountId" required inputMode="numeric" pattern="[1-9][0-9]{4,24}" readOnly={!manual} defaultValue={found || config.accountId || ''} placeholder="Numeric Instagram ID" disabled={busy || testing}/>
           </label>}
         </div>
+        {manual && <p className="text-xs leading-5">From your successful Instagram API request, use the number before <code>/media</code> or <code>/media_publish</code> in the URL. The response ID identifies the post or container.</p>}
         <p className="text-xs leading-5">{manual || found
           ? 'Saving encrypts the token on the server. Nothing will be published.'
-          : 'Fetch Instagram ID sends your token to Meta for a read-only lookup of @trycorane. Nothing is saved until you confirm.'}</p>
+          : 'Checks linked Pages, assigned Instagram accounts and business accounts for @trycorane. Meta reads only. Nothing is saved until you confirm.'}</p>
         <div className="grid gap-2 sm:flex sm:flex-wrap sm:gap-3 sm:items-center">
         <button disabled={busy || testing} className="flex items-center justify-center gap-2 rounded-xl sm:rounded-full bg-orange-700 hover:bg-orange-800 px-5 py-2.5 text-white font-semibold disabled:opacity-60 focus-visible:outline-offset-4"><LockKeyhole size={16}/>{!manual && !found ? (busy?'Looking up…':'Fetch Instagram ID') : (busy?'Saving…':config.accountId?'Replace token':'Save token')}</button>
           <button type="button" disabled={busy || testing} className="underline underline-offset-4 text-sm" onClick={()=>{
@@ -126,7 +127,9 @@ export function InstagramSettings() {
           }}>{manual?'Use automatic lookup':'Enter ID manually'}</button>
         </div>
         <p role="status" className="empty:hidden">{notice}</p>
-        {error && <p role="alert" className="text-red-600 dark:text-red-300">{error}</p>}
+        {error && <div role="alert" className="space-y-2"><p className="text-red-600 dark:text-red-300">{error}</p>
+          {!manual && !found && <a className="inline-flex items-center underline" href="https://business.facebook.com/settings/" target="_blank" rel="noreferrer">Open Meta Business Settings</a>}
+        </div>}
       </form>}
   </section>;
 }
