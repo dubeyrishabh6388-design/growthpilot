@@ -1,3 +1,4 @@
+import { testInstagram } from './connection.js';
 import { findTrycorane, lookupErrors, lookupInput } from './discovery.js';
 import { credentials, deliveryKeys, isOwner, savedKeys, saveKeys } from './instagram.js';
 import { CryptoVault } from '../../services/crypto-vault.js';
@@ -84,6 +85,13 @@ reels.route('/instagram')
     res.json({accountId:stored?.accountId ?? null,dryRun:!live(),available:CryptoVault.isConfigured()});
   }))
   .post(wrap(async(req,res)=>{
+    if(req.body?.test===true){
+      if(!z.object({test:z.literal(true)}).strict().safeParse(req.body).success)
+        return res.status(400).json({error:'Use the saved credential only.'});
+      const keys=await savedKeys(req.user!.organizationId);
+      if(!keys) return res.status(409).json({error:'Save a token before testing.'});
+      return res.json(await testInstagram(keys));
+    }
     if(live()) return res.status(409).json({error:'Switch to dry run before changing credentials.'});
     if(req.body?.lookup===true){
       const input=lookupInput.safeParse(req.body);

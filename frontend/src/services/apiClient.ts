@@ -185,6 +185,15 @@ class ApiClient {
     return json.data;
   }
 
+  testInstagram() {
+    return this.request<{
+      account:'connected'|'mismatch'|'invalid'|'denied'|'unavailable';
+      permission:'granted'|'missing'|'unknown'|'unchecked';
+      limit:'available'|'exhausted'|'readable'|'unknown';
+      checkedAt:string;
+    }>('/social/reels/instagram', {method:'POST',body:JSON.stringify({test:true})}, false, 'raw');
+  }
+
   lookupInstagram(token:string) {
     return this.request<{accountId:string; username:string}>('/social/reels/instagram',
       {method:'POST', body:JSON.stringify({lookup:true,token})}, false, 'raw');

@@ -1,9 +1,42 @@
 import { useEffect, useState } from 'react';
-import { Instagram, LockKeyhole } from 'lucide-react';
+import { Instagram, LockKeyhole, PlugZap } from 'lucide-react';
 import { api } from '../services/apiClient';
+
+type Check = Awaited<ReturnType<typeof api.testInstagram>>;
+
+function ConnectionResult({check}:{check:Check}) {
+  const accounts = {
+    connected:'Connected to @trycorane',
+    invalid:'Token rejected or expired. Replace the saved token.',
+    denied:'Access denied. Check the system user’s Instagram and Page assignments.',
+    mismatch:'Account mismatch. Fetch the ID for @trycorane and save again.',
+    unavailable:'Could not verify the account. Try again later.'
+  };
+  const permissions = {
+    granted:'Granted',
+    missing:'Not granted. Add instagram_content_publish in Meta and replace the token.',
+    unknown:'Unconfirmed. Meta did not return a complete permission list.',
+    unchecked:'Not checked'
+  };
+  const limits = {
+    available:'Publishing quota available.',
+    exhausted:'Publishing quota reached. Wait for it to reset.',
+    readable:'Publishing usage visible. Remaining quota unknown.',
+    unknown:'Could not verify publishing quota.'
+  };
+  return <div className="space-y-2 p-3 rounded-xl border border-slate-300 dark:border-slate-600">
+    <p className="font-semibold">{accounts[check.account]}</p>
+    <p>Posting permission · <strong>{permissions[check.permission]}</strong></p>
+    {check.account==='connected' && <p>{limits[check.limit]}</p>}
+    <p className="text-xs">Checked {new Date(check.checkedAt).toLocaleString('en-IN',{timeZone:'Asia/Kolkata',dateStyle:'medium',timeStyle:'short'})} IST · No post created.</p>
+  </div>;
+}
 
 export function InstagramSettings() {
   const [config,setConfig] = useState<Awaited<ReturnType<typeof api.reelInstagram>>>();
+  const [check,setCheck] = useState<Check>();
+  const [testing,setTesting] = useState(false);
+  const [testError,setTestError] = useState('');
   const [manual,setManual] = useState(false);
   const [found,setFound] = useState('');
   const [busy,setBusy] = useState(false);
@@ -24,12 +57,28 @@ export function InstagramSettings() {
       <h2 id="instagram-title" className="font-bold text-lg">Instagram · Reel Studio</h2>
       <span className="rounded-full bg-orange-500/10 text-orange-700 dark:text-orange-300 px-3 py-1 text-xs font-bold">{config.dryRun?'DRY RUN':'LIVE'}</span>
     </div>
-    <p>@trycorane · {config.accountId?'Saved · publishing permissions unverified':'No token saved in this vault'}</p>
+    <p>@trycorane · {config.accountId?'Token saved':'Save a token to test your connection.'}</p>
+    <button type="button" disabled={!config.accountId || !config.available || busy || testing}
+      className="flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl border border-orange-600 text-orange-800 dark:text-orange-300 px-4 py-2.5 font-semibold disabled:opacity-60"
+      onClick={async()=>{
+        setTesting(true); setTestError(''); setCheck(undefined); setNotice('');
+        try { setCheck(await api.testInstagram()); }
+        catch { setTestError('Unable to test the saved token. Refresh and try again.'); }
+        finally { setTesting(false); }
+      }}>
+      <PlugZap size={17} aria-hidden="true"/>{testing?'Checking…':'Test Connection'}
+    </button>
+    <div role="status" aria-live="polite" className="empty:hidden">
+      {testing && <p>Checking the saved account and posting permission with Meta…</p>}
+      {testError && <p>{testError}</p>}
+      {check && <ConnectionResult check={check}/>}
+    </div>
+    {config.accountId && <p className="text-xs">Uses the saved token for read-only Meta checks. Publishing stays unchanged.</p>}
     {!config.available ? <p role="alert">The server vault is unavailable.</p> : !config.dryRun ?
       <p>Credential changes are disabled during live publishing.</p> :
       <form autoComplete="off" className="space-y-4" onSubmit={async e=>{
         e.preventDefault();
-        if(busy) return;
+        if(busy || testing) return;
         const form=e.currentTarget;
         const fields=new FormData(form);
         const token=String(fields.get('instagramToken')).trim();
@@ -46,6 +95,7 @@ export function InstagramSettings() {
           (form.elements.namedItem('instagramToken') as HTMLInputElement).value='';
           setFound('');
           setManual(false);
+          setCheck(undefined); setTestError('');
           setConfig(data);
           setNotice('Token saved securely. Publishing remains off.');
         } catch (err: any) {
@@ -60,18 +110,18 @@ export function InstagramSettings() {
       }}>
         <div className="grid gap-4 md:grid-cols-2">
           <label className="font-semibold">Meta system-user access token
-            <input className={input} autoCapitalize="none" autoCorrect="off" name="instagramToken" onChange={()=>{setFound('');setError('');setNotice('')}} type="password" autoComplete="new-password" required minLength={20} maxLength={4096} spellCheck={false} disabled={busy} placeholder={config.accountId?'Paste a replacement token':'Paste your token here'}/>
+            <input className={input} autoCapitalize="none" autoCorrect="off" name="instagramToken" onChange={()=>{setFound('');setError('');setNotice('')}} type="password" autoComplete="new-password" required minLength={20} maxLength={4096} spellCheck={false} disabled={busy || testing} placeholder={config.accountId?'Paste a replacement token':'Paste your token here'}/>
           </label>
           {(found || manual) && <label className="font-semibold">Instagram Business Account ID
-            <input key={manual?'manual':'auto'} className={input} name="accountId" required inputMode="numeric" pattern="[1-9][0-9]{4,24}" readOnly={!manual} defaultValue={found || config.accountId || ''} placeholder="Numeric Instagram ID" disabled={busy}/>
+            <input key={manual?'manual':'auto'} className={input} name="accountId" required inputMode="numeric" pattern="[1-9][0-9]{4,24}" readOnly={!manual} defaultValue={found || config.accountId || ''} placeholder="Numeric Instagram ID" disabled={busy || testing}/>
           </label>}
         </div>
         <p className="text-xs leading-5">{manual || found
           ? 'Saving encrypts the token on the server. Nothing will be published.'
           : 'Fetch Instagram ID sends your token to Meta for a read-only lookup of @trycorane. Nothing is saved until you confirm.'}</p>
         <div className="grid gap-2 sm:flex sm:flex-wrap sm:gap-3 sm:items-center">
-        <button disabled={busy} className="flex items-center justify-center gap-2 rounded-xl sm:rounded-full bg-orange-700 hover:bg-orange-800 px-5 py-2.5 text-white font-semibold disabled:opacity-60 focus-visible:outline-offset-4"><LockKeyhole size={16}/>{!manual && !found ? (busy?'Looking up…':'Fetch Instagram ID') : (busy?'Saving…':config.accountId?'Replace token':'Save token')}</button>
-          <button type="button" disabled={busy} className="underline underline-offset-4 text-sm" onClick={()=>{
+        <button disabled={busy || testing} className="flex items-center justify-center gap-2 rounded-xl sm:rounded-full bg-orange-700 hover:bg-orange-800 px-5 py-2.5 text-white font-semibold disabled:opacity-60 focus-visible:outline-offset-4"><LockKeyhole size={16}/>{!manual && !found ? (busy?'Looking up…':'Fetch Instagram ID') : (busy?'Saving…':config.accountId?'Replace token':'Save token')}</button>
+          <button type="button" disabled={busy || testing} className="underline underline-offset-4 text-sm" onClick={()=>{
             setManual(!manual); setFound(''); setNotice(''); setError('');
           }}>{manual?'Use automatic lookup':'Enter ID manually'}</button>
         </div>
