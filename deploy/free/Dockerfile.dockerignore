@@ -10,3 +10,5 @@
 !frontend/*.js
 !deploy/free/start.sh
 !deploy/free/bootstrap.cjs
+!deploy/free/simulations.sql
+!deploy/free/schedule.sql
