@@ -6,6 +6,7 @@
 !frontend/package*.json
 !frontend/src/**
 !frontend/index.html
+!frontend/tsconfig.json
 !frontend/*.ts
 !frontend/*.js
 !deploy/free/start.sh
