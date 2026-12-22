@@ -17,9 +17,10 @@ function numericId(value: unknown): string {
 
 // Unified Login uses the Facebook Graph host and a business integration
 // system-user token. Never propagate provider bodies, signed URLs or headers.
+export function metaFor(accountId:string|undefined,token:string|undefined):Provider {
 async function graph(path: string, body?: Record<string, string>): Promise<Record<string, unknown>> {
-  const version = process.env.REEL_GRAPH_VERSION;
-  const token = process.env.REEL_META_TOKEN?.trim();
+  const version = process.env.REEL_GRAPH_VERSION || "v25.0";
+  if(process.env.REEL_LIVE !== "true") throw Error("Dry run");
   if (!version || !/^v\d+\.\d+$/.test(version) || !token) {
     throw new Error('Instagram publishing is not configured');
   }
@@ -51,9 +52,9 @@ async function verifyAccount(id: string) {
   }
 }
 
-export const meta: Provider = {
+return {
   async create(url, reel) {
-    const id = numericId(process.env.REEL_IG_ID);
+    const id = numericId(accountId);
     if (reel.dryRun || reel.target !== id || reel.approvedRevision !== reel.revision ||
         !reel.approvedBy || !['VIDEO', 'PHOTO'].includes(reel.kind) ||
         !url.startsWith('https://')) {
@@ -77,7 +78,7 @@ export const meta: Provider = {
   },
 
   async publish(containerId) {
-    const id = numericId(process.env.REEL_IG_ID);
+    const id = numericId(accountId);
     await verifyAccount(id);
     const published = await graph(id + '/media_publish', { creation_id: numericId(containerId) });
     return numericId(published.id);
@@ -92,3 +93,4 @@ export const meta: Provider = {
     return media.permalink;
   },
 };
+}

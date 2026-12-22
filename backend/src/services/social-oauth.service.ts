@@ -548,7 +548,7 @@ export class SocialOAuthService {
     organizationId: string
   ): Promise<{ success: boolean; tokenExpiresAt: Date | null }> {
     const account = await prisma.socialAccount.findFirst({
-      where: { id: accountId, organizationId },
+      where: { id: accountId, organizationId, platform: { not: 'REEL_VAULT' } },
       include: { credentials: true },
     });
 
@@ -601,7 +601,7 @@ export class SocialOAuthService {
     organizationId: string
   ): Promise<boolean> {
     const account = await prisma.socialAccount.findFirst({
-      where: { id: accountId, organizationId },
+      where: { id: accountId, organizationId, platform: { not: 'REEL_VAULT' } },
     });
 
     if (!account) {

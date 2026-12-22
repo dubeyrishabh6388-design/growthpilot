@@ -1,3 +1,4 @@
+import { InstagramSettings } from './InstagramSettings';
 import React, { useEffect, useState, useCallback } from 'react';
 import { api } from '../services/apiClient';
 import { useAuth } from '../context/AuthContext';
@@ -320,6 +321,8 @@ export const SettingsPage: React.FC = () => {
           <span>Refresh Vault</span>
         </button>
       </div>
+
+      {isAdmin && <InstagramSettings />}
 
       {/* 2. Executive Workspace Card & Security Strip */}
       <div className="bg-[#edf2ee] dark:bg-[#1a231e] border border-[#dce5dc] dark:border-[#26332a] rounded-xl sm:rounded-2xl p-3.5 sm:p-5 shadow-xs">

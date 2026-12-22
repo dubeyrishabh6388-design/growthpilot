@@ -1,3 +1,5 @@
+import { credentials, deliveryKeys, isOwner, savedKeys, saveKeys } from './instagram.js';
+import { CryptoVault } from '../../services/crypto-vault.js';
 import { Router, Request, Response, RequestHandler } from 'express';
 import { randomUUID } from 'node:crypto';
 import { persist, restore } from './storage.js';
@@ -70,6 +72,24 @@ reels.use((req,res,next)=>{
     next();
   }).catch(()=>deny(res));
 });
+reels.route('/instagram')
+  .all((req,res,next)=>{
+    const {organizationId,userId}=req.user!;
+    if(!isOwner(organizationId,userId,res.locals.access)) return deny(res);
+    next();
+  })
+  .get(wrap(async(req,res)=>{
+    const stored=await savedKeys(req.user!.organizationId);
+    res.json({accountId:stored?.accountId ?? null,dryRun:!live(),available:CryptoVault.isConfigured()});
+  }))
+  .post(wrap(async(req,res)=>{
+    if(live()) return res.status(409).json({error:'Switch to dry run before changing credentials.'});
+    const input=credentials.safeParse(req.body);
+    if(!input.success) return res.status(400).json({error:'Enter a numeric Instagram account ID and a valid token format.'});
+    const {organizationId,userId}=req.user!;
+    await saveKeys(organizationId,userId,input.data);
+    res.json({accountId:input.data.accountId,dryRun:true,available:true});
+  }));
 reels.get('/',wrap(async(req,res)=>{
   const {organizationId,userId}=req.user!;
   const items=await prisma.reel.findMany({where:{organizationId},orderBy:{updatedAt:'desc'},
@@ -85,7 +105,7 @@ reels.post('/',wrap(async(req,res)=>{
   try { data=await upload(req,id); }
   catch { await rm(source(id),{force:true}); return res.status(400).json({error:'Check caption, future time, text and media limits.'}); }
   const dryRun=!live();
-  const target=dryRun?'@trycorane':process.env.REEL_IG_ID;
+  const target=dryRun?'@trycorane':(await deliveryKeys(organizationId)).accountId;
   if(!target){await rm(source(id),{force:true});return res.status(503).json({error:'Instagram destination unavailable.'});}
   if(data.mime) {
     try { await persist({organizationId,id},source(id),'source'); }

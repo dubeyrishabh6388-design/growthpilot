@@ -185,6 +185,11 @@ class ApiClient {
     return json.data;
   }
 
+  reelInstagram(input?: {accountId:string; token:string}) {
+    return this.request<{accountId:string|null; dryRun:boolean; available:boolean}>('/social/reels/instagram',
+      input ? {method:'POST', body:JSON.stringify(input)} : {}, false, 'raw');
+  }
+
   listReels() {
     return this.request<{items: Reel[]; dryRun: boolean; canApprove: boolean; canCreate: boolean; ownerId: string | null; userId: string}>('/social/reels', {}, false, 'raw');
   }

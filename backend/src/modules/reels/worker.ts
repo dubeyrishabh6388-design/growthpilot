@@ -6,7 +6,8 @@ import { prisma } from '../../config/database.js';
 import { createWorkerConnection } from '../../config/redis.js';
 import { prepareMedia } from './media.js';
 import { persist, restore } from './storage.js';
-import { meta, Provider } from './meta.js';
+import { deliveryKeys } from './instagram.js';
+import { metaFor, Provider } from './meta.js';
 import { canSign, fetchUrl, live, media, role, source } from './policy.js';
 
 async function move(row:Reel,status:string,data:Prisma.ReelUpdateManyMutationInput={}) {
@@ -38,7 +39,7 @@ async function reconcile(row:Reel,provider:Provider) {
     'Publish outcome uncertain. Check the original container before taking action.');
 }
 
-export async function deliver(snapshot:Reel,provider:Provider=meta) {
+export async function deliver(snapshot:Reel,provider?:Provider) {
   const {organizationId,id,deliveryKey,revision}=snapshot;
   const r=await prisma.reel.findFirst({where:{organizationId,id,deliveryKey,revision,approvedRevision:revision}});
   if(!r || organizationId!==process.env.REEL_ORG_ID || r.scheduledAt.getTime()>Date.now()) return;
@@ -46,7 +47,10 @@ export async function deliver(snapshot:Reel,provider:Provider=meta) {
   if(!r.approvedBy || !canSign(r,r.approvedBy,await role(organizationId,r.approvedBy)))
     return review(r,'Approval permission changed.');
   if(r.dryRun) return r.status==='QUEUED'?move(r,'SIMULATED'):undefined;
-  if(!live() || r.target!==process.env.REEL_IG_ID) return review(r,'Live delivery disabled or account changed.');
+  if(!live()) return review(r,'Live delivery disabled.');
+  const keys=await deliveryKeys(organizationId);
+  provider ??= metaFor(keys.accountId,keys.token);
+  if(r.target!==keys.accountId) return review(r,'Live delivery disabled or account changed.');
   if(!process.env.JWT_SECRET || organizationId==='org-growthpilot-demo-01')
     return review(r,'Live publishing requires an isolated workspace and configured authentication.');
   const age=Date.now()-r.updatedAt.getTime();

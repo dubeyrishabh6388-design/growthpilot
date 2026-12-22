@@ -24,7 +24,7 @@ socialRouter.get('/accounts', async (req: Request, res: Response) => {
   try {
     const orgId = req.user!.organizationId;
     const accounts = await prisma.socialAccount.findMany({
-      where: { organizationId: orgId },
+      where: { organizationId: orgId, platform: { not: 'REEL_VAULT' } },
       select: {
         id: true,
         platform: true,
