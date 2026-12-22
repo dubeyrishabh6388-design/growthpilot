@@ -59,6 +59,7 @@ if (cloud) {
   const root=path.resolve('web');
   app.set('trust proxy',1);
   app.use('/api/v1/auth/register',(_req,res)=>{res.sendStatus(403);});
+  app.post('/api/v1/organizations/:id/members/invite',(_req,res)=>{res.sendStatus(403);});
   app.use(express.static(root));
   app.get(/^(?!\/api(?:\/|$)|\/health$).*/,(_req,res)=>res.sendFile(path.join(root,'index.html')));
 }

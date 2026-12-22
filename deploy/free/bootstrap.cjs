@@ -28,13 +28,30 @@ async function init() {
   }
   console.log('GrowthPilot private schema and dry-run scheduler ready');
   const password=process.env.GP_OWNER_PASSWORD;
-  if(password.length<24 || Buffer.byteLength(password)>72) throw Error('Invalid bootstrap secret');
-  if(await db.membership.findFirst({where:{organizationId:org,userId:id}})) return;
+  const email=(process.env.GP_OWNER_EMAIL||'owner@trycorane.invalid').trim().toLowerCase();
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || password.length<8 || Buffer.byteLength(password)>72)
+    throw Error('Invalid owner configuration');
+  const owner=await db.membership.findFirst({where:{organizationId:org,userId:id,role:'ORG_ADMIN',status:'ACTIVE'},include:{user:true}});
+  if(owner){
+    const bcrypt=require('bcryptjs');
+    const changed=owner.user.email!==email || !await bcrypt.compare(password,owner.user.passwordHash);
+    if(changed){
+      const passwordHash=await bcrypt.hash(password,12);
+      await db.$transaction(async tx=>{
+        await tx.user.update({where:{id,memberships:{some:{organizationId:org}}},data:{email,passwordHash}});
+        await tx.refreshToken.updateMany({where:{userId:id,user:{memberships:{some:{organizationId:org}}}},data:{isRevoked:true}});
+        await tx.auditLog.create({data:{organizationId:org,actorId:id,entityId:id,entityType:'USER',action:'OWNER_LOGIN_UPDATED'}});
+      });
+    }
+    const count=await db.membership.count({where:{organizationId:org}});
+    console.log('GrowthPilot workspace membership count:',count);
+    return;
+  }
   const passwordHash=await require('bcryptjs').hash(password,12);
   await db.organization.create({data:{
     id:org,slug:org,name:'Trycorane',timezone:'Asia/Kolkata',
     memberships:{create:{role:'ORG_ADMIN',user:{create:{
-      id,email:'owner@trycorane.invalid',name:'Trycorane Owner',passwordHash
+      id,email,name:'Trycorane Owner',passwordHash
     }}}}
   }});
 }

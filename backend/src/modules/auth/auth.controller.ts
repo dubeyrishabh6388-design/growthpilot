@@ -140,7 +140,8 @@ authRouter.post('/login', authLimiter, async (req: Request, res: Response) => {
   const { email, password } = result.data;
   const user = await UserRepository.findByEmail(email);
 
-  if (!user) {
+  if (!user || (process.env.GP_FREE_HOST === 'true' && (user.id !== process.env.REEL_OWNER_ID ||
+      !user.memberships.some(m => m.organizationId === process.env.REEL_ORG_ID && m.status === 'ACTIVE')))) {
     return sendError(res, 'INVALID_CREDENTIALS', 'Invalid email or password', 401);
   }
 
@@ -275,6 +276,10 @@ authRouter.post('/refresh', authLimiter, csrfProtection, async (req: Request, re
 
   const tokenHashed = hashToken(refreshToken);
   const storedToken = await UserRepository.findRefreshTokenByHash(tokenHashed);
+  if (process.env.GP_FREE_HOST === 'true' && (decoded.userId !== process.env.REEL_OWNER_ID ||
+      !storedToken || storedToken.isRevoked || storedToken.userId !== decoded.userId)) {
+    return sendError(res, 'UNAUTHORIZED', 'Sign in again.', 401);
+  }
 
   // Token reuse detection: if token is not found or already revoked, compromise detected!
   if (!storedToken || storedToken.isRevoked) {

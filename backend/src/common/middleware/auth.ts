@@ -52,6 +52,11 @@ export function authMiddleware(req: Request, res: Response, next: NextFunction) 
   const token = authHeader.split(' ')[1];
   try {
     const decoded = verifyAccessToken(token);
+    if (process.env.GP_FREE_HOST === 'true' && (decoded.userId !== process.env.REEL_OWNER_ID ||
+        decoded.organizationId !== process.env.REEL_ORG_ID ||
+        decoded.email !== (process.env.GP_OWNER_EMAIL || 'owner@trycorane.invalid').trim().toLowerCase())) {
+      return sendError(res, 'UNAUTHORIZED', 'Sign in again.', 401);
+    }
     req.user = decoded;
     next();
   } catch (err: any) {
