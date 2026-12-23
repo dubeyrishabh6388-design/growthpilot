@@ -2,7 +2,8 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
-import {mkdtemp,rm} from 'node:fs/promises';
+import {mkdtemp,rm,readFile} from 'node:fs/promises';
+import {media} from '../modules/reels/policy.js';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import express from 'express';
@@ -101,6 +102,40 @@ test('Reel Studio workflow',{skip:process.env.REEL_TEST_DB!=='isolated'},async t
   // Live branch is exercised with a memory-only provider inside this test process.
   process.env.JWT_SECRET=randomUUID();
   process.env.REEL_LIVE='true';
+  await t.test('existing simulations stay private when the server goes live',async()=>{
+    const row=await update(id,{status:'QUEUED'});
+    const spy=t.mock.method(globalThis,'fetch',()=>{throw Error('external');});
+    try {
+      await deliver(row);
+      assert.equal((await get(id)).status,'SIMULATED');
+      assert.equal(spy.mock.callCount(),0);
+    } finally {spy.mock.restore();}
+  });
+  await t.test('cold start restores only the approved preview before and during Meta fetch',async st=>{
+    const row=await update(id,{dryRun:false,target:'123',status:'QUEUED'});
+    const file=media(row), bytes=await readFile(file);
+    await rm(file);
+    const original=globalThis.fetch;
+    process.env.GP_STORAGE_PROJECT='testproject';
+    process.env.GP_STORAGE_SECRET='test';
+    st.after(()=>{delete process.env.GP_STORAGE_PROJECT;delete process.env.GP_STORAGE_SECRET;});
+    st.mock.method(globalThis,'fetch',async (url:string,opts?:RequestInit)=>{
+      if(url.startsWith(base+'/')) return original(url,opts);
+      const prefix='https://testproject.supabase.co/storage/v1/object/gp-private/'+organizationId+'/'+id+'/preview-';
+      assert.ok(url.startsWith(prefix));
+      const part=url.slice(prefix.length);
+      return new Response(part==='size'?String(bytes.length):new Uint8Array(bytes.subarray(Number(part),Number(part)+4194304)));
+    });
+    const unexpected=async()=>{throw Error('unexpected provider action');};
+    await deliver(row,{status:unexpected,publish:unexpected,permalink:unexpected,async create(url){
+      assert.deepEqual(await readFile(file),bytes);
+      await rm(file);
+      const res=await fetch(url.replace('https://example.invalid',base));
+      assert.deepEqual(Buffer.from(await res.arrayBuffer()),bytes);
+      return '42';
+    }});
+    assert.equal((await get(id)).status,'WAITING');
+  });
   for(const timeout of [false,true]) await t.test(timeout?'ambiguous timeout never republishes':'restart and duplicate jobs reuse container',async()=>{
     let creates=0,publishes=0,checks=0;
     const provider:Provider={

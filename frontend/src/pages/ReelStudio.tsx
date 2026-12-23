@@ -137,11 +137,13 @@ export function ReelStudio({calendar}: {calendar: boolean}) {
       <h2>{calendar ? 'Instagram calendar' : 'Reel Studio'}<span>.</span></h2>
       <div className="rs-counts flex flex-wrap items-center gap-4">
         <span>Queued <b>{items.filter(r => r.status === 'QUEUED').length}</b></span>
-        <span>Simulated <b>{items.filter(r => r.status === 'SIMULATED').length}</b></span>
+        {data?.dryRun ? <span>Simulated <b>{items.filter(r => r.status === 'SIMULATED').length}</b></span> :
+          <span>Published <b>{items.filter(r => r.status === 'PUBLISHED').length}</b></span>}
         <button disabled={busy} onClick={reload}>Refresh</button>
       </div>
     </div>
     {data?.dryRun && <p>Dry run is on. Approved posts are simulated at the scheduled time.</p>}
+    {data && !data.dryRun && <p>After approval, LIVE posts publish to @trycorane at the selected IST time, even with this tab closed. Allow a few minutes for processing. DRY RUN posts stay simulated.</p>}
     {(error || loadError) && <p ref={alert} role="alert">{error || loadError}</p>}
     {data?.canCreate && <div className="rs-switch" ref={panels}>
       <button aria-pressed={!review} type="button" onClick={()=>{setReview(false);panels.current?.closest('.rs')?.querySelector('video')?.pause()}}>Create</button>

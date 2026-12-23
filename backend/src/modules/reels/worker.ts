@@ -48,7 +48,8 @@ export async function deliver(snapshot:Reel,provider?:Provider) {
     return review(r,'Approval permission changed.');
   if(r.dryRun) return r.status==='QUEUED'?move(r,'SIMULATED'):undefined;
   if(!live()) return review(r,'Live delivery disabled.');
-  const keys=await deliveryKeys(organizationId);
+  const keys=await deliveryKeys(organizationId).catch(()=>null);
+  if(!keys) return review(r,'Instagram credentials unavailable. Check Instagram settings.');
   provider ??= metaFor(keys.accountId,keys.token);
   if(r.target!==keys.accountId) return review(r,'Live delivery disabled or account changed.');
   if(!process.env.JWT_SECRET || organizationId==='org-growthpilot-demo-01')
@@ -62,6 +63,10 @@ export async function deliver(snapshot:Reel,provider?:Provider) {
   }
   if(Date.now()-r.scheduledAt.getTime()>15*60000) return review(r,'Delivery window expired.');
   if(r.status==='QUEUED'){
+    // Recover private media before the short container claim, then re-check the revision.
+    try {await restore(r,media(r),'preview');}
+    catch {return review(r,'Approved media unavailable. Check private storage.');}
+    if(Date.now()-r.scheduledAt.getTime()>15*60000) return review(r,'Delivery window expired.');
     const claimed=await move(r,'CREATING');
     if(!claimed) return;
     try {

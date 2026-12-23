@@ -27,6 +27,23 @@ async function init() {
     });
   }
   console.log('GrowthPilot private schema and dry-run scheduler ready');
+  // BR-010/015 FR-SOC-01 RULE-01/04/05. Cron can wake the service, never publish.
+  if(process.env.REEL_LIVE==='true'){
+    if(org!=='trycorane-vm'||process.env.REEL_PUBLIC_ORIGIN!=='https://growthpilot-trycorane-493901.onrender.com')
+      throw Error('Unexpected live destination');
+    await db.$executeRawUnsafe('CREATE EXTENSION IF NOT EXISTS pg_net');
+    const wake = `SELECT net.http_get(url := 'https://growthpilot-trycorane-493901.onrender.com/health',
+      timeout_milliseconds := 90000) WHERE EXISTS (
+        SELECT 1 FROM growthpilot.reels WHERE organization_id='trycorane-vm'
+          AND "dryRun" IS FALSE AND "approvedRevision"=revision AND "approvedBy" IS NOT NULL
+          AND status IN ('QUEUED','WAITING','CREATING','PUBLISHING','CONFIRMING')
+          AND "scheduledAt" BETWEEN now()-interval '16 minutes' AND now()+interval '3 minutes'
+      )`;
+    await db.$queryRaw`SELECT cron.schedule('growthpilot-live-wake','* * * * *',${wake}::text)`;
+    const [job]=await db.$queryRaw`SELECT active FROM cron.job WHERE jobname='growthpilot-live-wake'
+      AND username=current_user AND command=${wake} AND active`;
+    if(!job) throw Error('Missing cloud scheduler');
+  }
   const password=process.env.GP_OWNER_PASSWORD;
   const email=(process.env.GP_OWNER_EMAIL||'owner@trycorane.invalid').trim().toLowerCase();
   if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || password.length<8 || Buffer.byteLength(password)>72)

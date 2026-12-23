@@ -60,6 +60,7 @@ export const delivery=wrap(async(req,res)=>{
   if(!organizationId) return res.sendStatus(404);
   const row=await prisma.reel.findFirst({where:{organizationId,id:String(req.params.id)}});
   if(!row || !validLink(row,String(req.query.until),String(req.query.sig))) return res.sendStatus(404);
+  await restore(row,media(row),'preview');
   res.set('Cache-Control','private, no-store').sendFile(media(row));
 });
 
@@ -153,7 +154,7 @@ reels.post('/:id/:action',wrap(async(req,res)=>{
   if(row.revision!==req.body?.revision || !(approve?['READY']:cancel?
     ['RENDERING','PROCESSING','READY','QUEUED']:['READY','QUEUED']).includes(row.status)) return conflict(res);
   const slot=future.safeParse(approve?row.scheduledAt.toISOString():req.body.scheduledAt);
-  if(!cancel && (!slot.success || row.dryRun===live())) return conflict(res);
+  if(!cancel && (!slot.success || (!row.dryRun && !live()))) return conflict(res);
   const changed=await prisma.$transaction(async tx=>{
     const result=await tx.reel.updateMany({where:{organizationId,id,status:row.status,deliveryKey:row.deliveryKey,revision:row.revision},
       data:approve?{status:'QUEUED',approvedRevision:row.revision,approvedBy:userId}:
