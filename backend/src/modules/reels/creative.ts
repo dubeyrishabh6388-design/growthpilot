@@ -153,6 +153,17 @@ const checks = [
 ];
 // Walk all sectors before repeating a tip. Both strides are coprime to
 // their respective list sizes. Extra passes vary the editorial angle.
+// The audio bank and the mobile previews follow this exact order. Never substitute an unrelated take.
+const spokenTopics=series.flatMap(group=>group.tips.map(row=>row.split('|')[0]));
+export function narration(hook:string,cta:string){
+  const problem=hook.split(' / ')[1];
+  const voice=spokenTopics.indexOf(problem),outro=prompts.indexOf(cta);
+  if(voice<0||outro<0)throw Error('No matching automatic narration');
+  let seed=0;
+  for(const c of hook+cta)seed=(Math.imul(seed,31)+c.charCodeAt(0))>>>0;
+  return {voice,outro,seed};
+}
+
 export function creative(index:number){
   if(!Number.isSafeInteger(index)||index<0) throw Error('Invalid creative index');
   const bucket=index%series.length;

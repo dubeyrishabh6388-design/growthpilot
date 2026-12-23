@@ -6,11 +6,40 @@ import {mkdtemp,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {prisma} from '../config/database.js';
-import {creative} from '../modules/reels/creative.js';
+import {creative,narration} from '../modules/reels/creative.js';
+import {statSync} from 'node:fs';
+import {execFileSync} from 'node:child_process';
+import {prepareMedia} from '../modules/reels/media.js';
 import {nextSlot,plan,setAutomation,authorized,automationStatus} from '../modules/reels/automation.js';
 import {saveKeys} from '../modules/reels/instagram.js';
 import {render,deliver} from '../modules/reels/worker.js';
 import {media} from '../modules/reels/policy.js';
+
+test('automatic Hindi voice, CTA, music and complete stereo AAC track',async t=>{
+  const voices=new Set<number>(),outros=new Set<number>(),beds=new Set<number>();
+  for(let i=0;i<17520;i++){
+    const {hook,cta}=creative(i);
+    const {voice,outro,seed}=narration(hook,cta);
+    voices.add(voice);outros.add(outro);beds.add(seed&3);
+  }
+  assert.deepEqual([voices.size,outros.size,beds.size],[54,12,4]);
+  for(const [name,count] of [['voice',54],['cta',12],['bed',4]] as const)
+    for(let i=0;i<count;i++)assert.ok(statSync(join(process.env.REEL_AUDIO_DIR||'reel-audio',name+'-'+i+'.mp3')).size>10000);
+  assert.throws(()=>narration('Unknown','Save this tip'));
+  const dir=await mkdtemp(join(tmpdir(),'gp-mix-'));
+  t.after(()=>rm(dir,{force:true,recursive:true}));
+  const file=join(dir,'mix.mp4');
+  await prepareMedia(null,file,{...creative(0),mode:'AUTO',kind:'VIDEO',mime:''});
+  const [stream]=JSON.parse(execFileSync(process.env.FFPROBE_PATH||'ffprobe',['-v','error','-select_streams','a','-show_streams','-of','json',file],{encoding:'utf8'})).streams;
+  assert.equal(stream.codec_name,'aac');assert.equal(stream.channels,2);assert.equal(stream.sample_rate,'48000');
+  assert.ok(Math.abs(Number(stream.duration)-12)<0.1);
+  const pcm=execFileSync(process.env.FFMPEG_PATH||'ffmpeg',['-v','error','-i',file,'-vn','-ar','16000','-ac','1','-f','s16le','pipe:1']);
+  for(let i=0;i<12;i++){
+    let peak=0;
+    for(let j=i*32000;j<(i+1)*32000;j+=2)peak=Math.max(peak,Math.abs(pcm.readInt16LE(j)));
+    assert.ok(peak>180&&peak<32767);
+  }
+});
 
 test('48 half-hour slots across IST midnight, one year of unique scripts and captions',()=>{
   const start=Date.parse('2026-12-22T23:59:59+05:30');

@@ -3,6 +3,7 @@
 !backend/prisma/schema.prisma
 !backend/tsconfig.json
 !backend/src/**
+!backend/reel-audio/*.mp3
 !frontend/package*.json
 !frontend/src/**
 !frontend/index.html
