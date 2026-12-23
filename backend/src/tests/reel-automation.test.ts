@@ -7,6 +7,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {prisma} from '../config/database.js';
 import {creative,narration} from '../modules/reels/creative.js';
+import {campaign} from '../modules/reels/campaign.js';
 import {statSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
 import {prepareMedia} from '../modules/reels/media.js';
@@ -41,7 +42,7 @@ test('automatic Hindi voice, CTA, music and complete stereo AAC track',async t=>
   }
 });
 
-test('48 half-hour slots across IST midnight, one year of unique scripts and captions',()=>{
+test('legacy tips across IST midnight, one year of unique scripts and captions',()=>{
   const start=Date.parse('2026-12-22T23:59:59+05:30');
   const scripts=new Set(),captions=new Set();
   for(let i=0;i<17520;i++){
@@ -53,6 +54,44 @@ test('48 half-hour slots across IST midnight, one year of unique scripts and cap
     scripts.add([hook,message,cta].join('|'));captions.add(caption);
   }
   assert.equal(scripts.size,17520);assert.equal(captions.size,17520);
+});
+
+test('campaigns alternate every half hour with 24 marketing and 24 store demos daily',()=>{
+  const unique=new Set<string>(),assets=new Set<string>();
+  for(let i=0;i<16384;i++){
+    const {copy,code,parts,bed}=campaign(i);
+    assert.equal(code,['gym','bakery','salon','fashion'][i%4]);
+    assert.deepEqual(campaign(i),{copy,code,parts,bed});
+    assert.ok(copy.hook.length<=48&&copy.message.length<=100&&copy.cta.length<=36&&copy.caption.length<=2200);
+    assert.ok(copy.caption.includes('@trycorane')&&copy.caption.includes('#Trycorane')&&copy.caption.includes(copy.cta.slice(3)));
+    assert.ok(parts.every((part,j)=>part.startsWith(code+'-'+j+'-')));
+    unique.add(copy.caption);
+    for(const part of parts)for(const ext of ['wav','mp4'])assets.add(part+'.'+ext);
+    assets.add('bed-'+bed+'.mp3');
+  }
+  assert.equal(unique.size,16384);
+  assert.equal(assets.size,196);
+  for(const path of assets) assert.ok(statSync(join(process.env.REEL_CAMPAIGN_DIR||'reel-campaigns',path)).size>5000);
+});
+
+test('all four campaigns render 26s of video and audio and reject changed scripts',async t=>{
+  const dir=await mkdtemp(join(tmpdir(),'gp-campaign-'));
+  t.after(()=>rm(dir,{force:true,recursive:true}));
+  for(let i=0;i<4;i++){
+    const spec={...campaign(i).copy,mode:'AUTO',kind:'VIDEO',mime:'',scheduledAt:new Date(i*1800000)};
+    const out=join(dir,i+'.mp4');
+    await assert.rejects(prepareMedia(null,out,{...spec,caption:'changed'}),/revision mismatch/);
+    await prepareMedia(null,out,spec);
+    const streams=JSON.parse(execFileSync(process.env.FFPROBE_PATH||'ffprobe',['-v','error','-show_streams','-of','json',out],{encoding:'utf8'})).streams;
+    assert.equal(streams[0].nb_frames,'780');
+    assert.equal(streams[1].channels,2);
+    const pcm=execFileSync(process.env.FFMPEG_PATH||'ffmpeg',['-v','error','-xerror','-i',out,'-vn','-ar','8000','-ac','1','-f','s16le','pipe:1']);
+    for(let sec=0;sec<26;sec++){
+      let peak=0;
+      for(let j=sec*16000;j<(sec+1)*16000;j+=2)peak=Math.max(peak,Math.abs(pcm.readInt16LE(j)));
+      assert.ok(peak>100&&peak<32767);
+    }
+  }
 });
 
 test('automatic owner grant, concurrency, restart and pause',{skip:process.env.REEL_TEST_DB!=='isolated'||!process.env.DATABASE_URL?.includes('127.0.0.1:55487/gp_test')},async t=>{

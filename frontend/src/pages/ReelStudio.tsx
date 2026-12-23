@@ -148,9 +148,10 @@ export function ReelStudio({calendar}: {calendar: boolean}) {
     {data?.automation && <section className="rounded-[20px] border border-[#343640] bg-[#191B22] p-4 flex flex-wrap items-center justify-between gap-3">
       <div className="space-y-1 min-w-0">
         <strong>Automatic Reels · <span style={{color:data.automation.enabled&&!data.dryRun?'#99E1B5':'#B8BBC8'}}>{data.automation.enabled&&!data.dryRun?'On':'Paused'}</span></strong>
+        <p>26s Reels · Local marketing and website demos alternate every 30 minutes</p>
         <p>48 slots daily · Every hour at :00 and :30 IST · @trycorane</p>
         <small>Automatic post history covers the last 7 days.</small>
-        <p>GrowthPilot creates and publishes Hinglish tips with keywords and hashtags without individual approval.</p>
+        <p>GrowthPilot combines recorded Hindi narration, music and demo scenes with service-specific captions. Each slot publishes without individual approval.</p>
         {data.automation.next && !data.dryRun && <p>Next slot · {istDisplay(data.automation.next)}</p>}
         <small>Pause cancels upcoming automatic posts. Manual schedules stay unchanged. Publishing already in progress may finish.</small>
       </div>

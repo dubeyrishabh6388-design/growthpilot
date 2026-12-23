@@ -4,8 +4,10 @@ import { dirname, join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { narration } from './creative.js';
 import { soundtrack } from './soundtrack.js';
+import { campaign } from './campaign.js';
+import { campaignRender } from './campaign-render.js';
 
-type Spec = { mode: string; kind: string; hook: string; message: string; cta: string; mime: string };
+type Spec = { mode: string; kind: string; hook: string; message: string; cta: string; mime: string; scheduledAt?:Date; caption?:string };
 const run = promisify(execFile);
 const types = {
   'image/jpeg': ['jpeg_pipe', 'mjpeg', 10],
@@ -13,7 +15,7 @@ const types = {
   'video/mp4': ['mov', 'h264', 64],
 } as const;
 
-async function validate(input: string, mime: string, cwd: string, requireMix=false) {
+async function validate(input: string, mime: string, cwd: string, requireMix=false, seconds=12) {
   if (!Object.hasOwn(types, mime)) throw new Error('Unsupported media type');
   const [format, codec, limit] = types[mime as keyof typeof types];
   const file = await open(input, 'r');
@@ -39,10 +41,12 @@ async function validate(input: string, mime: string, cwd: string, requireMix=fal
   ], { cwd, windowsHide: true, timeout: 10000, killSignal: 'SIGKILL', maxBuffer: 65536 });
   const info = JSON.parse(stdout);
   if(requireMix && !info.streams.some((s:{codec_type:string;codec_name:string;duration:string})=>
-    s.codec_type==='audio'&&s.codec_name==='aac'&&Number(s.duration)>=11.9))
+    s.codec_type==='audio'&&s.codec_name==='aac'&&Math.abs(Number(s.duration)-seconds)<0.15))
     throw Error('Automatic Reel has no complete audio track');
   const visuals = info.streams.filter((s: { codec_type: string }) => s.codec_type === 'video');
   const v = visuals[0];
+  if(requireMix && !(v?.width===1080 && v.height===1920 && Math.abs(Number(v.duration)-seconds)<0.15))
+    throw Error('Incomplete automatic video');
   if (visuals.length !== 1 || v.codec_name !== codec) throw new Error('Expected JPEG, PNG or H.264 MP4');
   if (!(v.width >= 320 && v.height >= 320 && v.width <= 8192 && v.height <= 8192 &&
         v.width * v.height <= (format === 'mov' ? 8847360 : 24000000)))
@@ -249,6 +253,17 @@ export async function prepareMedia(input: string | null, output: string, spec: S
   const cwd = await mkdtemp(join(dirname(resolve(output)), '.render-'));
   try {
     await chmod(cwd, 0o700);
+    if (spec.mode==='AUTO' && spec.scheduledAt) {
+      const {copy,parts,bed}=campaign(spec.scheduledAt.getTime()/1800000);
+      if (copy.hook!==spec.hook || copy.message!==spec.message || copy.cta!==spec.cta ||
+          copy.caption!==spec.caption) throw Error('Campaign revision mismatch');
+      await campaignRender(cwd,parts,bed);
+      const result=join(cwd,'out.mp4');
+      await chmod(result,0o600);
+      await validate(result,'video/mp4',cwd,true,26);
+      await rename(result,output);
+      return;
+    }
     const source = input ? await validate(resolve(input), spec.mime, cwd) : [];
     const target = video ? 'result.mp4' : 'result.jpg';
     const filters = render ? await template(cwd, spec, !!input)

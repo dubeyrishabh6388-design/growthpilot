@@ -4,7 +4,7 @@ import { access } from 'node:fs/promises';
 import type { Prisma, Reel } from '@prisma/client';
 import { z } from 'zod';
 import { prisma } from '../../config/database.js';
-import { creative } from './creative.js';
+import { campaign } from './campaign.js';
 import { live, media, role } from './policy.js';
 import { savedKeys } from './instagram.js';
 import { testInstagram } from './connection.js';
@@ -83,7 +83,7 @@ export async function plan(organizationId:string,now=Date.now()){
   }
   const permission=await policy(organizationId);
   if(!permission||slot<permission.start||await role(organizationId,authorId)!=='ORG_ADMIN')return;
-  const copy=creative(slot/interval);
+  const {copy,code,parts,bed}=campaign(slot/interval);
   await prisma.$transaction(async db=>{
     await lock(db,organizationId);
     const p=await policy(organizationId,db);
@@ -91,6 +91,6 @@ export async function plan(organizationId:string,now=Date.now()){
     await db.reel.create({data:{id,organizationId,authorId,scheduledAt,...copy,mode:'AUTO',kind:'VIDEO',
       mime:'',dryRun:false,target:p.accountId,approvedRevision:1,approvedBy:authorId,deliveryKey:p.id+'/'+id}});
     await db.auditLog.create({data:{organizationId,actorId:authorId,entityType:'REEL',entityId:id,
-      action:'REEL_AUTOMATION_APPROVED',metadata:{grantId:p.id,revision:1,scheduledAt:scheduledAt.toISOString()}}});
+      action:'REEL_AUTOMATION_APPROVED',metadata:{grantId:p.id,revision:1,scheduledAt:scheduledAt.toISOString(),code,parts,bed}}});
   });
 }

@@ -4,6 +4,9 @@
 !backend/tsconfig.json
 !backend/src/**
 !backend/reel-audio/*.mp3
+!backend/reel-campaigns/*.mp4
+!backend/reel-campaigns/*.wav
+!backend/reel-campaigns/*.mp3
 !frontend/package*.json
 !frontend/src/**
 !frontend/index.html
