@@ -1,4 +1,5 @@
 import { testInstagram } from './connection.js';
+import { publishedVideo } from './published-video.js';
 import { automationStatus, setAutomation, supported } from './automation.js';
 import { findTrycorane, lookupErrors, lookupInput } from './discovery.js';
 import { credentials, deliveryKeys, isOwner, savedAccount, rememberCheck, saveKeys } from './instagram.js';
@@ -153,6 +154,15 @@ reels.post('/',wrap(async(req,res)=>{
 reels.get('/:id/media',wrap(async(req,res)=>{
   const row=await prisma.reel.findFirst({where:{organizationId:req.user!.organizationId,id:String(req.params.id)}});
   if(!row || ['RENDERING','PROCESSING','FAILED'].includes(row.status)) return res.sendStatus(404);
+  if(row.mode==='AUTO' && row.status==='PUBLISHED'){
+    if(!isOwner(row.organizationId,req.user!.userId,res.locals.access)) return deny(res);
+    if(!live() || row.dryRun || row.kind!=='VIDEO') return res.sendStatus(409);
+    const stored=await savedAccount(row.organizationId);
+    if(!stored || stored.keys.accountId!==row.target) return res.sendStatus(409);
+    const video=await publishedVideo(row,stored.keys).catch(()=>null);
+    if(!video) return res.sendStatus(502);
+    return res.set('X-Reel-Source','instagram').type('video/mp4').send(video);
+  }
   if(row.mode!=='AUTO') await restore(row,media(row),'preview');
   res.sendFile(media(row));
 }));
