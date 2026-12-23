@@ -1,6 +1,7 @@
 const BASE_URL = '/api/v1';
 
 export interface Reel {
+  mode?: string;
   id: string;
   authorId: string;
   revision: number;
@@ -204,8 +205,12 @@ class ApiClient {
       input ? {method:'POST', body:JSON.stringify(input)} : {}, false, 'raw');
   }
 
+  setReelAutomation(enabled:boolean) {
+    return this.request('/social/reels/automation',{method:'POST',body:JSON.stringify({enabled})},false,'raw');
+  }
+
   listReels() {
-    return this.request<{items: Reel[]; dryRun: boolean; canApprove: boolean; canCreate: boolean; ownerId: string | null; userId: string}>('/social/reels', {}, false, 'raw');
+    return this.request<{automation?:{enabled:boolean;next:string|null}|null;items: Reel[]; dryRun: boolean; canApprove: boolean; canCreate: boolean; ownerId: string | null; userId: string}>('/social/reels', {}, false, 'raw');
   }
 
   createReel(body: FormData) {

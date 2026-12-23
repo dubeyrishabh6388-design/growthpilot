@@ -24,8 +24,10 @@ function Preview({ reel, canApprove, canEdit, busy, change }: {
   const [seen, setSeen] = useState(false);
   const [error, setError] = useState('');
   const [date, setDate] = useState(istInput(Date.parse(reel.scheduledAt)));
-  const editable = ['READY', 'QUEUED'].includes(reel.status);
+  const auto=reel.mode==='AUTO';
+  const editable = !auto && ['READY', 'QUEUED'].includes(reel.status);
   useEffect(() => {
+    if (auto && reel.status!=='QUEUED') return;
     if (['PROCESSING', 'RENDERING', 'CANCELLED', 'FAILED'].includes(reel.status)) return;
     const controller = new AbortController();
     let src = '';
@@ -35,7 +37,7 @@ function Preview({ reel, canApprove, canEdit, busy, change }: {
       setUrl(src);
     }).catch(err => { if (!controller.signal.aborted) setError(describe(err)); });
     return () => { controller.abort(); if (src) URL.revokeObjectURL(src); };
-  }, [reel.id, reel.status]);
+  }, [reel.id, reel.status,auto]);
   function failed() { setSeen(false); setError('Media preview unavailable.'); }
   return <article>
     <div className="rs-review">
@@ -69,7 +71,7 @@ function Preview({ reel, canApprove, canEdit, busy, change }: {
         <button disabled={busy} onClick={() => change('cancel')}>Cancel post</button>
       </div>
     </>}
-    {canEdit && ['PROCESSING','RENDERING'].includes(reel.status) &&
+    {canEdit && (['PROCESSING','RENDERING'].includes(reel.status)||(auto&&reel.status==='QUEUED')) &&
       <button disabled={busy} onClick={() => change('cancel')}>Cancel post</button>}
   </article>;
 }
@@ -143,6 +145,21 @@ export function ReelStudio({calendar}: {calendar: boolean}) {
       </div>
     </div>
     {data?.dryRun && <p>Dry run is on. Approved posts are simulated at the scheduled time.</p>}
+    {data?.automation && <section className="rounded-[20px] border border-[#343640] bg-[#191B22] p-4 flex flex-wrap items-center justify-between gap-3">
+      <div className="space-y-1 min-w-0">
+        <strong>Automatic Reels · <span style={{color:data.automation.enabled&&!data.dryRun?'#99E1B5':'#B8BBC8'}}>{data.automation.enabled&&!data.dryRun?'On':'Paused'}</span></strong>
+        <p>48 slots daily · Every hour at :00 and :30 IST · @trycorane</p>
+        <small>Automatic post history covers the last 7 days.</small>
+        <p>GrowthPilot creates and publishes Hinglish tips with keywords and hashtags without individual approval.</p>
+        {data.automation.next && !data.dryRun && <p>Next slot · {istDisplay(data.automation.next)}</p>}
+        <small>Pause cancels upcoming automatic posts. Manual schedules stay unchanged. Publishing already in progress may finish.</small>
+      </div>
+      <button disabled={busy || (!data.automation.enabled && data.dryRun)} className={data.automation.enabled?'':'primary'}
+        onClick={()=>{const enabled=!data.automation?.enabled;
+          if(enabled&&!window.confirm('Automatically publish up to 48 Reels daily to @trycorane, including overnight?'))return;
+          void run(async()=>{await api.setReelAutomation(enabled);});
+        }}>{data.automation.enabled?'Pause automation':'Start automation'}</button>
+    </section>}
     {data && !data.dryRun && <p>After approval, LIVE posts publish to @trycorane at the selected IST time, even with this tab closed. Allow a few minutes for processing. DRY RUN posts stay simulated.</p>}
     {(error || loadError) && <p ref={alert} role="alert">{error || loadError}</p>}
     {data?.canCreate && <div className="rs-switch" ref={panels}>
@@ -198,7 +215,7 @@ export function ReelStudio({calendar}: {calendar: boolean}) {
           return <div key={r.id}>
             <button className="rs-row" aria-expanded={open} onClick={() => select(open ? '-' : r.id)}>
               <span className="min-w-0"><time dateTime={r.scheduledAt}>{istDisplay(r.scheduledAt)}</time><span className="block truncate">{r.caption}</span></span>
-              <span className="shrink-0 text-right"><b>{r.status.replace('_',' ')}</b><br/>{r.dryRun ? 'DRY RUN' : 'LIVE'}</span>
+              <span className="shrink-0 text-right"><b>{r.status.replace('_',' ')}</b><br/>{r.dryRun ? 'DRY RUN' : r.mode==='AUTO'?'AUTO · LIVE':'LIVE'}</span>
             </button>
             {open && <Preview key={r.id + ':' + r.revision + r.status} reel={r}
               canEdit={!!data?.canCreate}

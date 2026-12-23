@@ -38,7 +38,12 @@ async function init() {
           AND "dryRun" IS FALSE AND "approvedRevision"=revision AND "approvedBy" IS NOT NULL
           AND status IN ('QUEUED','WAITING','CREATING','PUBLISHING','CONFIRMING')
           AND "scheduledAt" BETWEEN now()-interval '16 minutes' AND now()+interval '3 minutes'
-      )`;
+      ) OR (extract(minute from now() at time zone 'Asia/Kolkata') IN (20,24,27,50,54,57)
+        AND (SELECT metadata->'enabled'='true'::jsonb FROM growthpilot.audit_logs
+          WHERE organization_id='trycorane-vm' AND actor_id='trycorane-vm-owner'
+            AND entity_type='REEL_AUTOMATION' AND entity_id='trycorane'
+            AND action='REEL_AUTOMATION_SET' AND outcome='SUCCESS'
+          ORDER BY occurred_at DESC,id DESC LIMIT 1))`;
     await db.$queryRaw`SELECT cron.schedule('growthpilot-live-wake','* * * * *',${wake}::text)`;
     const [job]=await db.$queryRaw`SELECT active FROM cron.job WHERE jobname='growthpilot-live-wake'
       AND username=current_user AND command=${wake} AND active`;

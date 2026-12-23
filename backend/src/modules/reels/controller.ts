@@ -1,4 +1,5 @@
 import { testInstagram } from './connection.js';
+import { automationStatus, setAutomation, supported } from './automation.js';
 import { findTrycorane, lookupErrors, lookupInput } from './discovery.js';
 import { credentials, deliveryKeys, isOwner, savedAccount, rememberCheck, saveKeys } from './instagram.js';
 import { CryptoVault } from '../../services/crypto-vault.js';
@@ -60,7 +61,7 @@ export const delivery=wrap(async(req,res)=>{
   if(!organizationId) return res.sendStatus(404);
   const row=await prisma.reel.findFirst({where:{organizationId,id:String(req.params.id)}});
   if(!row || !validLink(row,String(req.query.until),String(req.query.sig))) return res.sendStatus(404);
-  await restore(row,media(row),'preview');
+  if(row.mode!=='AUTO') await restore(row,media(row),'preview');
   res.set('Cache-Control','private, no-store').sendFile(media(row));
 });
 
@@ -110,11 +111,23 @@ reels.route('/instagram')
     await saveKeys(organizationId,userId,input.data);
     res.json({accountId:input.data.accountId,dryRun:true,available:true});
   }));
+reels.post('/automation',wrap(async(req,res)=>{
+  const {organizationId,userId}=req.user!;
+  if(!isOwner(organizationId,userId,res.locals.access)||!supported(organizationId))return deny(res);
+  const input=z.object({enabled:z.boolean()}).strict().safeParse(req.body);
+  if(!input.success)return res.status(400).json({error:'Choose start or pause.'});
+  if(!await setAutomation(organizationId,userId,input.data.enabled))
+    return res.status(409).json({error:'Check live mode, Instagram permission and publishing quota.'});
+  res.json(await automationStatus(organizationId));
+}));
 reels.get('/',wrap(async(req,res)=>{
   const {organizationId,userId}=req.user!;
-  const items=await prisma.reel.findMany({where:{organizationId},orderBy:{updatedAt:'desc'},
-    select:{id:true,authorId:true,status:true,revision:true,scheduledAt:true,caption:true,kind:true,error:true,permalink:true,dryRun:true}});
-  res.json({items,userId,dryRun:!live(),canApprove:reviewers.includes(res.locals.access),
+  // Bound the half-hourly history payload without hiding pending work or manual posts.
+  const items=await prisma.reel.findMany({where:{organizationId,OR:[{mode:{not:'AUTO'}},
+    {scheduledAt:{gte:new Date(Date.now()-7*86400000)}},{status:{in:['RENDERING','PROCESSING','QUEUED','CREATING','WAITING','PUBLISHING','CONFIRMING']}}]},orderBy:{updatedAt:'desc'},
+    select:{id:true,mode:true,authorId:true,status:true,revision:true,scheduledAt:true,caption:true,kind:true,error:true,permalink:true,dryRun:true}});
+  const automation=supported(organizationId)&&isOwner(organizationId,userId,res.locals.access)?await automationStatus(organizationId):null;
+  res.json({items,automation,userId,dryRun:!live(),canApprove:reviewers.includes(res.locals.access),
     canCreate:editors.includes(res.locals.access),ownerId:res.locals.access==='ORG_ADMIN'?process.env.REEL_OWNER_ID:null});
 }));
 reels.post('/',wrap(async(req,res)=>{
@@ -140,7 +153,7 @@ reels.post('/',wrap(async(req,res)=>{
 reels.get('/:id/media',wrap(async(req,res)=>{
   const row=await prisma.reel.findFirst({where:{organizationId:req.user!.organizationId,id:String(req.params.id)}});
   if(!row || ['RENDERING','PROCESSING','FAILED'].includes(row.status)) return res.sendStatus(404);
-  await restore(row,media(row),'preview');
+  if(row.mode!=='AUTO') await restore(row,media(row),'preview');
   res.sendFile(media(row));
 }));
 reels.post('/:id/:action',wrap(async(req,res)=>{
@@ -150,6 +163,7 @@ reels.post('/:id/:action',wrap(async(req,res)=>{
   if(!row) return res.status(404).json({error:'Reel not found.'});
   if(!['approve','cancel','reschedule'].includes(action)) return res.sendStatus(404);
   const approve=action==='approve',cancel=action==='cancel';
+  if(row.mode==='AUTO'&&!cancel)return conflict(res);
   if(approve?!canSign(row,userId,res.locals.access):!editors.includes(res.locals.access)) return deny(res);
   if(row.revision!==req.body?.revision || !(approve?['READY']:cancel?
     ['RENDERING','PROCESSING','READY','QUEUED']:['READY','QUEUED']).includes(row.status)) return conflict(res);
