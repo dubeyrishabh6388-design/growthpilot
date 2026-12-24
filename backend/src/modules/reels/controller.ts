@@ -1,5 +1,6 @@
 import { testInstagram } from './connection.js';
 import { publishedVideo } from './published-video.js';
+import { resolve } from 'node:path';
 import { automationStatus, setAutomation, supported } from './automation.js';
 import { findTrycorane, lookupErrors, lookupInput } from './discovery.js';
 import { credentials, deliveryKeys, isOwner, savedAccount, rememberCheck, saveKeys } from './instagram.js';
@@ -150,6 +151,17 @@ reels.post('/',wrap(async(req,res)=>{
     prisma.auditLog.create({data:{organizationId,actorId:userId,entityType:'REEL',entityId:id,action:'REEL_CREATED'}})
   ]).catch(async err=>{await rm(source(id),{force:true});throw err;});
   res.status(202).json({id});
+}));
+// BR-010 FR-SOC-01 RULE-01/04/05. Owner-only drafts, isolated from delivery and the approval queue.
+const reviewCodes=new Set(["property","checkout","lunch","wedding","coaching","hotel","paint","sofa","garage","chairs","ads","flowers"]);
+reels.get('/review/:code',wrap(async(req,res)=>{
+  const {organizationId,userId}=req.user!;
+  if(!supported(organizationId)||!isOwner(organizationId,userId,res.locals.access)) return deny(res);
+  const code=String(req.params.code);
+  if(!reviewCodes.has(code)) return res.sendStatus(404);
+  res.sendFile(resolve('reel-review',code+'.mp4'),{cacheControl:false},err=>{
+    if(err && !res.headersSent) res.sendStatus(404);
+  });
 }));
 reels.get('/:id/media',wrap(async(req,res)=>{
   const row=await prisma.reel.findFirst({where:{organizationId:req.user!.organizationId,id:String(req.params.id)}});

@@ -223,6 +223,10 @@ class ApiClient {
     }, false, 'raw');
   }
 
+  reviewClip(code: string, signal: AbortSignal) {
+    return this.request<Blob>(`/social/reels/review/${encodeURIComponent(code)}`, {signal}, false, 'blob');
+  }
+
   reelMedia(id: string, signal: AbortSignal) {
     return this.request<Blob>(`/social/reels/${id}/media`, { signal }, false, 'blob');
   }

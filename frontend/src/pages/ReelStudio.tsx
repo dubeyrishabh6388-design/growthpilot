@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, type Reel } from '../services/apiClient';
 import { Link } from 'react-router-dom';
 import './ReelStudio.css';
+import { CampaignReview } from './CampaignReview';
 
 const offset = 330 * 60000;
 const istInput = (ms: number) => new Date(ms + offset).toISOString().slice(0, 16);
@@ -145,6 +146,7 @@ export function ReelStudio({calendar}: {calendar: boolean}) {
       </div>
     </div>
     {data?.dryRun && <p>Dry run is on. Approved posts are simulated at the scheduled time.</p>}
+    {data?.automation && <CampaignReview />}
     {data?.automation && <section className="rounded-[20px] border border-[#343640] bg-[#191B22] p-4 flex flex-wrap items-center justify-between gap-3">
       <div className="space-y-1 min-w-0">
         <strong>Automatic Reels · <span style={{color:data.automation.enabled&&!data.dryRun?'#99E1B5':'#B8BBC8'}}>{data.automation.enabled&&!data.dryRun?'On':'Paused'}</span></strong>
